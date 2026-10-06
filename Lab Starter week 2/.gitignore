@@ -1,0 +1,51 @@
+# Build folders
+build/
+bin/
+Debug/
+Release/
+x64/
+x86/
+ 
+# Visual Studio
+.vs/
+*.ipch
+*.suo
+*.user
+*.vcxproj.user
+ 
+# CMake
+CMakeFiles/
+CMakeCache.txt
+cmake-build-*/
+ 
+# Dependency folders
+out/
+ 
+# Object files
+*.o
+*.obj
+*.lo
+*.slo
+ 
+# Precompiled headers
+*.gch
+*.pch
+ 
+# Libraries
+*.a
+*.lib
+*.so
+*.dylib
+*.dll
+ 
+# Debug files
+*.pdb
+*.ilk
+ 
+# Executables
+*.exe
+*.out
+*.app
+ 
+# Misc
+*.log
