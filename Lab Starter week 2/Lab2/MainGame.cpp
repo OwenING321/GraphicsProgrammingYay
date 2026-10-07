@@ -24,11 +24,15 @@ void MainGame::initSystems()
 {
 	_gameDisplay.initDisplay(); 
 
+	fbo.GenerateFBO();
+	fbo.initQuads();
 	initTextures();
 	initShaders();
 	initObjects();
+	
 
 	myCamera.initCamera(glm::vec3(0, 0, -30), 70.0f, (float)_gameDisplay.getWidth()/_gameDisplay.getHeight(), 0.01f, 1000.0f);
+	fboCamera.initCamera(glm::vec3(0, 0, -30), 70.0f, (float)_gameDisplay.getWidth() / _gameDisplay.getHeight(), 0.01f, 500.0f);
 	counter = 0.0f;
 
 }
@@ -68,13 +72,18 @@ void MainGame::initShaders() {
 	eMapShader = new Shader();
 	eMapShader->init("..\\res\\eMapping.vert", "..\\res\\eMapping.frag");
 
+	FBOShader = new Shader();
+	FBOShader->init("..\\res\\FBOShader.vert", "..\\res\\FBOShader.frag");
+
 	shaders.push_back(ADS);
 	shaders.push_back(geoShader);
 	shaders.push_back(eMapShader);
+	shaders.push_back(FBOShader);
 }
 
 void MainGame::initObjects() {
 
+	
 	monkey.mesh = new Mesh(); 
 	monkey.mesh->loadModel("..\\res\\monkey3.obj");
 	monkey.shader = eMapShader;
@@ -144,26 +153,16 @@ void MainGame::linkGeo(const GameObject& obj) {
 
 }
 
-void MainGame::linkBumpMapping(const GameObject& obj) {
+void MainGame::linkEMapping(const GameObject& obj) {
 	
-	GLuint tex1Loc = glGetUniformLocation(obj.shader->ID(), "skyBox");
-	GLuint tex2Loc = glGetUniformLocation(obj.shader->ID(), "texture2DMap");
-
-	//GLint camPosLoc = glGetUniformLocation(obj.shader->ID(), "camPos");
-	//glm::vec3 pos = myCamera.getPos();
-	//glUniform3f(camPosLoc, pos.x, pos.y, pos.z);
-	//set textures
-
-
-	glActiveTexture(GL_TEXTURE0);
-	glBindTexture(GL_TEXTURE_CUBE_MAP, skybox.GetTextureID());
-	glUniform1f(tex2Loc, 0);
-
-	glActiveTexture(GL_TEXTURE1);
-	obj.diffuse->Bind(1);
-	glUniform1f(tex1Loc, 1);
+	glm::mat4 modelMatrix = obj.transform.GetModel();
+	obj.shader->setMat4("model", modelMatrix);
+	obj.shader->setVec3("camPos", myCamera.getPos());
+	obj.shader->setInt("skyBox", 0);
+	obj.shader->setInt("texture2DMap", 1);
 
 }
+
 void MainGame::DrawObjects(const GameObject& obj) {
 
 	obj.shader->Bind();
@@ -172,9 +171,9 @@ void MainGame::DrawObjects(const GameObject& obj) {
 	if (obj.shader == ADS) {
 		linkADS(obj);
 	}
-	if (obj.shader == eMapShader)
+	if (obj.shader == eMapShader) //obj.shader == FBOShader
 	{
-		linkBumpMapping(obj);
+		linkEMapping(obj);
 	}
 	if (obj.shader == geoShader) {
 		linkGeo(obj);
@@ -189,10 +188,7 @@ void MainGame::DrawObjects(const GameObject& obj) {
 		if (obj.normalMap) {
 			obj.normalMap->Bind(1);
 		}
-
 	}
-
-
 	obj.mesh->draw();
 }
 
@@ -200,14 +196,20 @@ void MainGame::drawGame()
 {
 	_gameDisplay.clearDisplay(0.0f, 0.0f, 0.0f, 1.0f);
 
-	
+
 	objTransform();
+	glViewport(0, 0, _gameDisplay.getWidth(), _gameDisplay.getHeight());
+
+	fbo.BindFBO();
+
 	DrawObjects(monkey);
+	skybox.draw(&myCamera);
+
+	fbo.UnbindFBO();
+	RenderFBO();
 
 	counter = counter + 0.01f;
-
-	skybox.draw(&myCamera);
-				
+		
 	glEnableClientState(GL_COLOR_ARRAY); 
 	glEnd();
 
@@ -216,8 +218,22 @@ void MainGame::drawGame()
 
 void MainGame::objTransform() {
 
-
 	monkey.transform.SetPos(glm::vec3(0.0, 0.0, 0.0));
 	monkey.transform.SetRot(glm::vec3(0.0, counter * 2, 0.0));
 	monkey.transform.SetScale(glm::vec3(5.0, 5.0, 5.0));
+}
+
+
+
+void MainGame::RenderFBO() {
+
+	glDisable(GL_DEPTH_TEST);
+	glClearColor(1.0f, 1.0f, 1.0f, 1.0f); //quad white
+	glClear(GL_COLOR_BUFFER_BIT);
+
+	FBOShader->Bind();
+	glBindVertexArray(fbo.quadVAO);
+	glBindTexture(GL_TEXTURE_2D, fbo.cBO);
+	glDrawArrays(GL_TRIANGLES, 0, 6);
+
 }

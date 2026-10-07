@@ -9,6 +9,7 @@
 #include "transform.h"
 #include "SkyBox.h"
 #include "GameObject.h"
+#include "FBO.h"
 
 enum class GameState{PLAY, EXIT};
 
@@ -32,7 +33,7 @@ private:
 
 	void linkADS(const GameObject& obj);
 	void linkGeo(const GameObject& obj);
-	void linkBumpMapping(const GameObject& obj);
+	void linkEMapping(const GameObject& obj);
 	void DrawObjects(const GameObject& obj);
 	void initSystems();
 	void processInput();
@@ -41,13 +42,19 @@ private:
 	void initObjects();
 	void initTextures();
 	void initShaders();
+	//void GenerateFBO();
+	//void BindFBO();
+	//void UnbindFBO();
+	//void initQuads();
+	void RenderFBO();
 
 	Display _gameDisplay;
 	GameState _gameState;
-
+	FBO fbo;
 
 	GameObject monkey;
 	Camera myCamera;
+	Camera fboCamera;
 	Skybox skybox;
 
 	Texture* texture;
@@ -57,8 +64,14 @@ private:
 	Shader* ADS;
 	Shader* eMapShader;
 	Shader* geoShader;
+	Shader* FBOShader;
 
 	Transform transform;
+
+
+	//FBO
+
+
 
 	float counter;
 };
