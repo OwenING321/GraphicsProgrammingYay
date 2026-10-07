@@ -7,11 +7,15 @@
 MainGame::MainGame()
 {
 	_gameState = GameState::PLAY;
-	Display* _gameDisplay = new Display(); //new display
+	_gameDisplay = new Display(); //new display
 }
 
 MainGame::~MainGame()
 {
+	delete ADS;
+	delete geoShader;
+	delete FBOShader;
+	delete eMapShader;
 }
 
 void MainGame::run()
@@ -22,7 +26,7 @@ void MainGame::run()
 
 void MainGame::initSystems()
 {
-	_gameDisplay.initDisplay(); 
+	_gameDisplay->initDisplay(); 
 
 	fbo.GenerateFBO();
 	fbo.initQuads();
@@ -30,11 +34,11 @@ void MainGame::initSystems()
 	initShaders();
 	initObjects();
 	
+	myCamera.initCamera(glm::vec3(0, 0, -50), 70.0f, (float)_gameDisplay->getWidth()/_gameDisplay->getHeight(), 0.01f, 1000.0f);
+	fboCamera.initCamera(glm::vec3(0, 30, 10), 70.0f, (float)_gameDisplay->getWidth() / _gameDisplay->getHeight(), 0.01f, 1000.0f);
+	fboCamera.Pitch(90.0f);
 
-	myCamera.initCamera(glm::vec3(0, 0, -30), 70.0f, (float)_gameDisplay.getWidth()/_gameDisplay.getHeight(), 0.01f, 1000.0f);
-	fboCamera.initCamera(glm::vec3(0, 0, -30), 70.0f, (float)_gameDisplay.getWidth() / _gameDisplay.getHeight(), 0.01f, 500.0f);
 	counter = 0.0f;
-
 }
 
 void MainGame::initTextures() {
@@ -89,6 +93,7 @@ void MainGame::initObjects() {
 	monkey.shader = eMapShader;
 	monkey.diffuse = rockTexture;
 	
+	
 
 	//warp it in a way that if the textures / shaders/ whatever isnt used for an object, delete them. 
 }
@@ -119,27 +124,16 @@ void MainGame::processInput()
 
 void MainGame::linkADS(const GameObject& obj) //LINK SHADERS???
 {
-	// Define the light position
+	
 	glm::vec3 lightPos(10.0f, 10.0f, -10.0f);
-
-	// Define the light color (white light)
 	glm::vec3 lightColor(1.0f, 1.0f, 1.0f);
-
-	// Define the object color (red object in this case)
 	glm::vec3 objectColor(1.0f, 0.0f, 0.0f);
 
-	// Set the light position uniform in your shader
+	
 	obj.shader->setVec3("lightPos", lightPos);
-
-	// Set the light color uniform in your shader
 	obj.shader->setVec3("lightColor", lightColor);
-
-	// Set the object color uniform in your shader
 	obj.shader->setVec3("objectColor", objectColor);
-
 	glm::mat4 modelMatrix = obj.transform.GetModel();
-
-	// Set the model matrix uniform in your shader
 	obj.shader->setMat4("model", modelMatrix);
 }
 
@@ -153,30 +147,33 @@ void MainGame::linkGeo(const GameObject& obj) {
 
 }
 
-void MainGame::linkEMapping(const GameObject& obj) {
+void MainGame::linkEMapping(const GameObject& obj, const Camera& camera) {
 	
 	glm::mat4 modelMatrix = obj.transform.GetModel();
 	obj.shader->setMat4("model", modelMatrix);
-	obj.shader->setVec3("camPos", myCamera.getPos());
+	obj.shader->setVec3("camPos", fboCamera.getPos());
 	obj.shader->setInt("skyBox", 0);
 	obj.shader->setInt("texture2DMap", 1);
 
 }
 
-void MainGame::DrawObjects(const GameObject& obj) {
+void MainGame::DrawObjects(const GameObject& obj, const Camera& camera) {
 
 	obj.shader->Bind();
-	obj.shader->Update(obj.transform, myCamera);
+	obj.shader->Update(obj.transform, camera);
 
 	if (obj.shader == ADS) {
 		linkADS(obj);
+		
 	}
-	if (obj.shader == eMapShader) //obj.shader == FBOShader
+	if (obj.shader == eMapShader) 
 	{
-		linkEMapping(obj);
+		linkEMapping(obj, camera);
+		
 	}
 	if (obj.shader == geoShader) {
 		linkGeo(obj);
+		
 	}
 
 	if (obj.shader != eMapShader) {
@@ -194,26 +191,39 @@ void MainGame::DrawObjects(const GameObject& obj) {
 
 void MainGame::drawGame()
 {
-	_gameDisplay.clearDisplay(0.0f, 0.0f, 0.0f, 1.0f);
-
+	_gameDisplay->clearDisplay(0.0f, 0.0f, 0.0f, 1.0f);
 
 	objTransform();
-	glViewport(0, 0, _gameDisplay.getWidth(), _gameDisplay.getHeight());
-
+	
 	fbo.BindFBO();
 
-	DrawObjects(monkey);
-	skybox.draw(&myCamera);
+	skybox.draw(&myCamera); //draw skybox
 
+	glViewport(0, _gameDisplay->getHeight() - 600, 200, 200); //FBO screen
+	monkey.shader = geoShader;
+
+	DrawObjects(monkey, fboCamera); //draw fbo monkey
+	skybox.draw(&fboCamera); //draw fbo skybox
+	
+
+	glViewport(0, 0, _gameDisplay->getWidth(), _gameDisplay->getHeight()); //non FBO scene
+
+	monkey.shader = eMapShader; // CURRENTLY OVERWRITING OBJ CODE - FIND SOLUTION?
+	DrawObjects(monkey, myCamera); //draw monkey
+	
+	
 	fbo.UnbindFBO();
+
+
 	RenderFBO();
 
+	
 	counter = counter + 0.01f;
 		
 	glEnableClientState(GL_COLOR_ARRAY); 
 	glEnd();
 
-	_gameDisplay.swapBuffer();
+	_gameDisplay->swapBuffer();
 } 
 
 void MainGame::objTransform() {

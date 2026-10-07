@@ -33,8 +33,8 @@ private:
 
 	void linkADS(const GameObject& obj);
 	void linkGeo(const GameObject& obj);
-	void linkEMapping(const GameObject& obj);
-	void DrawObjects(const GameObject& obj);
+	void linkEMapping(const GameObject& obj, const Camera& camera);
+	void DrawObjects(const GameObject& obj, const Camera& camera);
 	void initSystems();
 	void processInput();
 	void gameLoop();
@@ -48,7 +48,7 @@ private:
 	//void initQuads();
 	void RenderFBO();
 
-	Display _gameDisplay;
+	Display* _gameDisplay;
 	GameState _gameState;
 	FBO fbo;
 
