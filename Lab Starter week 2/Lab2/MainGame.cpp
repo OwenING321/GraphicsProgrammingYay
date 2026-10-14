@@ -24,6 +24,31 @@ void MainGame::run()
 	gameLoop();
 }
 
+void MainGame::gameLoop()
+{
+	while (_gameState != GameState::EXIT)
+	{
+		processInput();
+		KeyInput();
+		drawGame();
+	}
+}
+
+void MainGame::processInput()
+{
+	SDL_Event evnt;
+
+	while (SDL_PollEvent(&evnt)) //get and process events
+	{
+		switch (evnt.type)
+		{
+		case SDL_QUIT:
+			_gameState = GameState::EXIT;
+			break;
+		}
+	}
+}
+
 void MainGame::initSystems()
 {
 	_gameDisplay->initDisplay(); 
@@ -79,48 +104,42 @@ void MainGame::initShaders() {
 	FBOShader = new Shader();
 	FBOShader->init("..\\res\\FBOShader.vert", "..\\res\\FBOShader.frag");
 
+	FBOgreyScaleShader = new Shader();
+	FBOgreyScaleShader->init("..\\res\\FBOShader.vert", "..\\res\\GreyScalingShader.frag");
+
+	FBOinversionShader = new Shader();
+	FBOinversionShader->init("..\\res\\FBOShader.vert", "..\\res\\InversionShader.frag");
+
+	FBOshakeShader = new Shader();
+	FBOshakeShader->init("..\\res\\CameraShakeShader.vert", "..\\res\\FBOShader.frag");
+
+	FBOsharpenShader = new Shader();
+	FBOsharpenShader->init("..\\res\\FBOShader.vert", "..\\res\\FBOsharpenShader.frag");
+
+	//obj shaders
 	shaders.push_back(ADS);
 	shaders.push_back(geoShader);
 	shaders.push_back(eMapShader);
-	shaders.push_back(FBOShader);
+
+	//FBO shaders
+	FBOShaders.push_back(FBOShader);
+	FBOShaders.push_back(FBOgreyScaleShader);
+	FBOShaders.push_back(FBOinversionShader);
+	FBOShaders.push_back(FBOshakeShader);
+	FBOShaders.push_back(FBOsharpenShader);
 }
 
 void MainGame::initObjects() {
 
-	
 	monkey.mesh = new Mesh(); 
 	monkey.mesh->loadModel("..\\res\\monkey3.obj");
 	monkey.shader = eMapShader;
 	monkey.diffuse = rockTexture;
 	
-	
-
 	//warp it in a way that if the textures / shaders/ whatever isnt used for an object, delete them. 
 }
 
-void MainGame::gameLoop()
-{
-	while (_gameState != GameState::EXIT)
-	{
-		processInput();
-		drawGame();
-	}
-}
 
-void MainGame::processInput()
-{
-	SDL_Event evnt;
-
-	while(SDL_PollEvent(&evnt)) //get and process events
-	{
-		switch (evnt.type)
-		{
-			case SDL_QUIT:
-				_gameState = GameState::EXIT;
-				break;
-		}
-	}
-}
 
 void MainGame::linkADS(const GameObject& obj) //LINK SHADERS???
 {
@@ -193,6 +212,8 @@ void MainGame::drawGame()
 {
 	_gameDisplay->clearDisplay(0.0f, 0.0f, 0.0f, 1.0f);
 
+	//load obj, 
+
 	objTransform();
 	
 	fbo.BindFBO();
@@ -205,7 +226,6 @@ void MainGame::drawGame()
 	DrawObjects(monkey, fboCamera); //draw fbo monkey
 	skybox.draw(&fboCamera); //draw fbo skybox
 	
-
 	glViewport(0, 0, _gameDisplay->getWidth(), _gameDisplay->getHeight()); //non FBO scene
 
 	monkey.shader = eMapShader; // CURRENTLY OVERWRITING OBJ CODE - FIND SOLUTION?
@@ -241,9 +261,33 @@ void MainGame::RenderFBO() {
 	glClearColor(1.0f, 1.0f, 1.0f, 1.0f); //quad white
 	glClear(GL_COLOR_BUFFER_BIT);
 
-	FBOShader->Bind();
+	FBOShaders[FBOshaderCounter]->Bind(); 
+	FBOShaders[FBOshaderCounter]->setFloat("time", counter); //Linked shake
+
 	glBindVertexArray(fbo.quadVAO);
 	glBindTexture(GL_TEXTURE_2D, fbo.cBO);
 	glDrawArrays(GL_TRIANGLES, 0, 6);
 
+}
+
+void MainGame::KeyInput() {
+
+	const Uint8* state = SDL_GetKeyboardState(NULL);
+	bool tabPressed = state[SDL_SCANCODE_TAB];
+	
+	if (tabPressed && !previousTabState) {
+
+		ChangeFBOShader();	
+	}
+	previousTabState = tabPressed;
+
+}
+
+void MainGame::ChangeFBOShader() {
+
+	FBOshaderCounter++; //when tab is pressed, add to the counter - switch 
+	if (FBOshaderCounter >= FBOShaders.size()) {
+		
+		FBOshaderCounter = 0; //go back to start of list
+	}
 }

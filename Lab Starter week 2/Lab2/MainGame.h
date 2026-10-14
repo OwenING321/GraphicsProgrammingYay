@@ -30,6 +30,7 @@ public:
 
 private:
 	std::vector<Shader*> shaders;
+	std::vector<Shader*> FBOShaders;
 
 	void linkADS(const GameObject& obj);
 	void linkGeo(const GameObject& obj);
@@ -47,6 +48,8 @@ private:
 	//void UnbindFBO();
 	//void initQuads();
 	void RenderFBO();
+	void KeyInput();
+	void ChangeFBOShader();
 
 	Display* _gameDisplay;
 	GameState _gameState;
@@ -65,6 +68,10 @@ private:
 	Shader* eMapShader;
 	Shader* geoShader;
 	Shader* FBOShader;
+	Shader* FBOgreyScaleShader;
+	Shader* FBOinversionShader;
+	Shader* FBOshakeShader;
+	Shader* FBOsharpenShader;
 
 	Transform transform;
 
@@ -74,5 +81,7 @@ private:
 
 
 	float counter;
+	int FBOshaderCounter = 0;
+	bool previousTabState = false;
 };
 

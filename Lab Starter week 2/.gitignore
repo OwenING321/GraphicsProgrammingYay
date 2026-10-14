@@ -8,6 +8,5 @@
 *.ilk
 *.tlog
 *.command
-/Lab2
 Debug/Lab2.exe
-*.filters
+/Lab2/Debug
