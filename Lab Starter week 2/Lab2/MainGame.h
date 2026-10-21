@@ -34,8 +34,9 @@ private:
 
 	void linkADS(const GameObject& obj);
 	void linkGeo(const GameObject& obj);
-	void linkEMapping(const GameObject& obj, const Camera& camera);
+	void linkEMapping(const GameObject& obj);
 	void DrawObjects(const GameObject& obj, const Camera& camera);
+	void linkNoise(const GameObject& obj);
 	void initSystems();
 	void processInput();
 	void gameLoop();
@@ -50,6 +51,7 @@ private:
 	void RenderFBO();
 	void KeyInput();
 	void ChangeFBOShader();
+	
 
 	Display* _gameDisplay;
 	GameState _gameState;
@@ -63,6 +65,8 @@ private:
 	Texture* texture;
 	Texture* rockTexture;
 	Texture* bumpMapTexture;
+	Texture* lavaTexture;
+	Texture* noiseTexture;
 
 	Shader* ADS;
 	Shader* eMapShader;
@@ -72,6 +76,7 @@ private:
 	Shader* FBOinversionShader;
 	Shader* FBOshakeShader;
 	Shader* FBOsharpenShader;
+	Shader* noiseShader;
 
 	Transform transform;
 

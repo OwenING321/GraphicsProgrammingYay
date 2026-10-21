@@ -111,6 +111,8 @@
     <None Include="..\res\fogShader.vert" />
     <None Include="..\res\GreyScalingShader.frag" />
     <None Include="..\res\InversionShader.frag" />
+    <None Include="..\res\noiseShader.frag" />
+    <None Include="..\res\noiseShader.vert" />
     <None Include="..\res\shader.frag" />
     <None Include="..\res\shader.vert" />
     <None Include="..\res\shaderGeoText.frag" />

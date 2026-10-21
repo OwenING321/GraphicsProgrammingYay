@@ -77,6 +77,12 @@ void MainGame::initTextures() {
 	bumpMapTexture = new Texture();
 	bumpMapTexture->init("..\\res\\n.jpg");
 
+	noiseTexture = new Texture();
+	noiseTexture->init("..\\res\\noise.png");
+
+	lavaTexture = new Texture();
+	lavaTexture->init("..\\res\\lava.jpg");
+
 	vector<std::string> faces
 	{
 		"..\\res\\skybox\\right.jpg",
@@ -101,6 +107,9 @@ void MainGame::initShaders() {
 	eMapShader = new Shader();
 	eMapShader->init("..\\res\\eMapping.vert", "..\\res\\eMapping.frag");
 
+	noiseShader = new Shader();
+	noiseShader->init("..\\res\\noiseShader.vert", " ..\\res\\noiseShader.frag");
+
 	FBOShader = new Shader();
 	FBOShader->init("..\\res\\FBOShader.vert", "..\\res\\FBOShader.frag");
 
@@ -116,10 +125,13 @@ void MainGame::initShaders() {
 	FBOsharpenShader = new Shader();
 	FBOsharpenShader->init("..\\res\\FBOShader.vert", "..\\res\\FBOsharpenShader.frag");
 
+
+
 	//obj shaders
 	shaders.push_back(ADS);
 	shaders.push_back(geoShader);
 	shaders.push_back(eMapShader);
+	shaders.push_back(noiseShader);
 
 	//FBO shaders
 	FBOShaders.push_back(FBOShader);
@@ -133,8 +145,9 @@ void MainGame::initObjects() {
 
 	monkey.mesh = new Mesh(); 
 	monkey.mesh->loadModel("..\\res\\monkey3.obj");
-	monkey.shader = eMapShader;
-	monkey.diffuse = rockTexture;
+	monkey.shader = noiseShader;//overwritten later - fix
+	monkey.diffuse = lavaTexture; //overwritten later - fix
+	monkey.normalMap = noiseTexture;
 	
 	//warp it in a way that if the textures / shaders/ whatever isnt used for an object, delete them. 
 }
@@ -166,7 +179,7 @@ void MainGame::linkGeo(const GameObject& obj) {
 
 }
 
-void MainGame::linkEMapping(const GameObject& obj, const Camera& camera) {
+void MainGame::linkEMapping(const GameObject& obj) {
 	
 	glm::mat4 modelMatrix = obj.transform.GetModel();
 	obj.shader->setMat4("model", modelMatrix);
@@ -176,6 +189,20 @@ void MainGame::linkEMapping(const GameObject& obj, const Camera& camera) {
 
 }
 
+void MainGame::linkNoise(const GameObject& obj) {
+
+	glm::mat4 modelMatrix = obj.transform.GetMVP(myCamera);
+	obj.shader->setMat4("transform", modelMatrix);
+
+	obj.shader->setFloat("time", counter / 20);
+	obj.shader->setFloat("fogDensity", 0.5);
+	obj.shader->setVec3("fogColor", glm::vec3(0.0f, 0.0f, 0.0f));
+	obj.shader->setFloat("maxDist", 10.0f);
+	obj.shader->setFloat("minDist", 0.0f);
+	obj.shader->setInt("noiseTexture", 0); //sampler2D
+	obj.shader->setInt("lavaTexture", 1); //sampler2D
+}
+
 void MainGame::DrawObjects(const GameObject& obj, const Camera& camera) {
 
 	obj.shader->Bind();
@@ -183,16 +210,22 @@ void MainGame::DrawObjects(const GameObject& obj, const Camera& camera) {
 
 	if (obj.shader == ADS) {
 		linkADS(obj);
-		
 	}
+
 	if (obj.shader == eMapShader) 
 	{
-		linkEMapping(obj, camera);
-		
+		linkEMapping(obj);
 	}
+
 	if (obj.shader == geoShader) {
 		linkGeo(obj);
-		
+	
+	}
+
+	if (obj.shader == noiseShader) {
+		linkNoise(obj);
+		obj.diffuse->Bind(0);
+		obj.normalMap->Bind(1);
 	}
 
 	if (obj.shader != eMapShader) {
@@ -228,15 +261,12 @@ void MainGame::drawGame()
 	
 	glViewport(0, 0, _gameDisplay->getWidth(), _gameDisplay->getHeight()); //non FBO scene
 
-	monkey.shader = eMapShader; // CURRENTLY OVERWRITING OBJ CODE - FIND SOLUTION?
+	monkey.shader = noiseShader; // CURRENTLY OVERWRITING OBJ CODE - FIND SOLUTION?
 	DrawObjects(monkey, myCamera); //draw monkey
-	
 	
 	fbo.UnbindFBO();
 
-
 	RenderFBO();
-
 	
 	counter = counter + 0.01f;
 		
