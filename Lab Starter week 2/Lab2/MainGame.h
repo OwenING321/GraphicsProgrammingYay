@@ -58,6 +58,8 @@ private:
 	FBO fbo;
 
 	GameObject monkey;
+	GameObject ball;
+
 	Camera myCamera;
 	Camera fboCamera;
 	Skybox skybox;

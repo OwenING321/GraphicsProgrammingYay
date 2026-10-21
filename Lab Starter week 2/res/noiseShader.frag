@@ -1,5 +1,6 @@
 #version 400
 
+layout(location = 0) out vec4 FragColour;
 uniform float time;
 
 uniform float maxDist; //fog max distance
@@ -20,22 +21,22 @@ in Vertex_DATA{
 
 void main() {
 
-	vec2 position = - 1.0 + 2.0 * vUv;
+	vec2 position = - 1.0 + 3.0 * vs_In.tC;
 
-	vec4 noise = texture2D( noiseTexture, vs_In.tC); //noise texture
+	vec4 noise = texture2D(noiseTexture, vs_In.tC); //noise texture
 	vec2 T1 =  vs_In.tC + vec2( 1.5, - 1.5 ) *  0.2 * time; // "time" 'animates' the texture
 	vec2 T2 =  vs_In.tC + vec2( - 0.5, 2.0 ) *  0.1 * time; // as above
 
 	T1.x += noise.x * 8; //offset change these 4 values to see the change in frequency, see notes at end of shader.
 	T1.y += noise.y * 2;
-	T2.x -= noise.y * 0.2; //this just offsets the texture coordinates
-	T2.y += noise.z * 0.2; // but allows us to offset y&z in opposite directions
+	T2.x -= noise.y * 0.8; //this just offsets the texture coordinates
+	T2.y += noise.z * 0.8; // but allows us to offset y&z in opposite directions
 
-	float p = texture2D( noiseTexture, T1).a; //get the alpha from the noise texture
+	float p = texture2D(noiseTexture, T1).r; //get the alpha from the noise texture
 
-	vec4 color = texture2D( lavaTexture, T2); //coloured texture offset can here or above
+	vec4 color = texture2D(lavaTexture, T2); //coloured texture offset can here or above
 				
-	vec4 temp = color * ( vec4(p) * 2.0 ) + color; //add/remove the last colour
+	vec4 temp = color * ( vec4(p) * 1.5 ) + color; //add/remove the last colour //
 
 	if( temp.r > 1.0 ) { temp.bg += clamp( temp.r - 2.0, 0.0, 100.0 ); } // again play about with these
 	if( temp.g > 1.0 ) { temp.rb += temp.g - 1.0; }
@@ -50,6 +51,8 @@ void main() {
 	FragColour = mix( FragColour, vec4( fogColor, FragColour.w ), fogFactor );
 
 }
+
+
 
 //A quad with the texture coordinates 0,0 on the one corner and 2,2 on the other corner, 
 //means the texture is tiled 4 times, 2 times in each direction.

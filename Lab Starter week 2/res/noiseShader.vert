@@ -10,7 +10,6 @@ out Vertex_DATA{
 } vs_Out;
 
 
-
 uniform mat4 transform;
 
 void main()

@@ -83,6 +83,8 @@ void MainGame::initTextures() {
 	lavaTexture = new Texture();
 	lavaTexture->init("..\\res\\lava.jpg");
 
+
+	
 	vector<std::string> faces
 	{
 		"..\\res\\skybox\\right.jpg",
@@ -92,8 +94,17 @@ void MainGame::initTextures() {
 		"..\\res\\skybox\\front.jpg",
 		"..\\res\\skybox\\back.jpg"
 	};
+	vector<std::string> spaceFace
+	{
+		"..\\res\\SkyboxSpace\\space_right.png",
+		"..\\res\\SkyboxSpace\\space_left.png",
+		"..\\res\\SkyboxSpace\\space_top.png",
+		"..\\res\\SkyboxSpace\\space_bottom.png",
+		"..\\res\\SkyboxSpace\\space_front.png",
+		"..\\res\\SkyboxSpace\\space_back.png"
+	};
 
-	skybox.init(faces);
+	skybox.init(spaceFace);
 }
 
 void MainGame::initShaders() {
@@ -108,7 +119,7 @@ void MainGame::initShaders() {
 	eMapShader->init("..\\res\\eMapping.vert", "..\\res\\eMapping.frag");
 
 	noiseShader = new Shader();
-	noiseShader->init("..\\res\\noiseShader.vert", " ..\\res\\noiseShader.frag");
+	noiseShader->init("..\\res\\noiseShader.vert", "..\\res\\noiseShader.frag");
 
 	FBOShader = new Shader();
 	FBOShader->init("..\\res\\FBOShader.vert", "..\\res\\FBOShader.frag");
@@ -147,8 +158,8 @@ void MainGame::initObjects() {
 	monkey.mesh->loadModel("..\\res\\monkey3.obj");
 	monkey.shader = noiseShader;//overwritten later - fix
 	monkey.diffuse = lavaTexture; //overwritten later - fix
-	monkey.normalMap = noiseTexture;
-	
+
+
 	//warp it in a way that if the textures / shaders/ whatever isnt used for an object, delete them. 
 }
 
@@ -191,16 +202,18 @@ void MainGame::linkEMapping(const GameObject& obj) {
 
 void MainGame::linkNoise(const GameObject& obj) {
 
-	glm::mat4 modelMatrix = obj.transform.GetMVP(myCamera);
-	obj.shader->setMat4("transform", modelMatrix);
-
-	obj.shader->setFloat("time", counter / 20);
+	obj.shader->setFloat("time", counter / 10);
 	obj.shader->setFloat("fogDensity", 0.5);
-	obj.shader->setVec3("fogColor", glm::vec3(0.0f, 0.0f, 0.0f));
-	obj.shader->setFloat("maxDist", 10.0f);
+	obj.shader->setVec3("fogColor", glm::vec3(0.2f, 0.0f, 0.4f));
+	obj.shader->setFloat("maxDist", 100.0f);
 	obj.shader->setFloat("minDist", 0.0f);
-	obj.shader->setInt("noiseTexture", 0); //sampler2D
-	obj.shader->setInt("lavaTexture", 1); //sampler2D
+	obj.shader->setInt("lavaTexture", 0); //sampler2D
+	obj.shader->setInt("noiseTexture", 1); //sampler2D
+
+	lavaTexture->Bind(0);
+	noiseTexture->Bind(1);
+
+	
 }
 
 void MainGame::DrawObjects(const GameObject& obj, const Camera& camera) {
@@ -224,8 +237,7 @@ void MainGame::DrawObjects(const GameObject& obj, const Camera& camera) {
 
 	if (obj.shader == noiseShader) {
 		linkNoise(obj);
-		obj.diffuse->Bind(0);
-		obj.normalMap->Bind(1);
+		
 	}
 
 	if (obj.shader != eMapShader) {
@@ -279,7 +291,7 @@ void MainGame::drawGame()
 void MainGame::objTransform() {
 
 	monkey.transform.SetPos(glm::vec3(0.0, 0.0, 0.0));
-	monkey.transform.SetRot(glm::vec3(0.0, counter * 2, 0.0));
+	monkey.transform.SetRot(glm::vec3(0.0, counter * 1, 0.0));
 	monkey.transform.SetScale(glm::vec3(5.0, 5.0, 5.0));
 }
 
