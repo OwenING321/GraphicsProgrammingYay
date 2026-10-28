@@ -157,6 +157,15 @@
     <None Include="..\res\noiseShader.vert">
       <Filter>Resource Files</Filter>
     </None>
+    <None Include="..\res\lighting.frag">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="..\res\lighting.vert">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="MACROS.h">
+      <Filter>Header Files</Filter>
+    </None>
   </ItemGroup>
   <ItemGroup>
     <Object Include="..\res\monkey3.obj">

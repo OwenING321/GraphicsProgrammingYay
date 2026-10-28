@@ -42,11 +42,11 @@ void Display::initDisplay()
 {
 	SDL_Init(SDL_INIT_EVERYTHING); //initalise everything
 
-	SDL_GL_SetAttribute(SDL_GL_RED_SIZE, 8); //Min no of bits used to diplay colour
-	SDL_GL_SetAttribute(SDL_GL_GREEN_SIZE, 8);
-	SDL_GL_SetAttribute(SDL_GL_BLUE_SIZE, 8);
-	SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 16);// set up z-buffer
-	SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1); // set up double buffer   
+
+	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
+	SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 5);
+	SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_COMPATIBILITY);
+
 
 	sdlWindow = SDL_CreateWindow("Game Window", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, (int)screenWidth, (int)screenHeight, SDL_WINDOW_OPENGL); // create window
 
@@ -68,8 +68,12 @@ void Display::initDisplay()
 		returnError("GLEW failed to initialise");
 	}
 
+	std::cout << "OpenGL " << glGetString(GL_VERSION) << std::endl;
+
 	glEnable(GL_DEPTH_TEST); //enable z-buffering 
 	glEnable(GL_CULL_FACE); //dont draw faces that are not pointing at the camera
+
+	SDL_GL_SetSwapInterval(0); //turn v-sync off
 
 	glClearColor(0.0f, 1.0f, 1.0f, 1.0f);
 }

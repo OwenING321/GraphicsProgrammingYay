@@ -59,12 +59,21 @@ void MainGame::initSystems()
 	initShaders();
 	initObjects();
 	
-	myCamera.initCamera(glm::vec3(0, 0, -50), 70.0f, (float)_gameDisplay->getWidth()/_gameDisplay->getHeight(), 0.01f, 1000.0f);
+
+	myCamera.initCamera(glm::vec3(0, 0, -50), 50.0f, (float)_gameDisplay->getWidth()/_gameDisplay->getHeight(), 0.01f, 1000.0f);
 	fboCamera.initCamera(glm::vec3(0, 30, 10), 70.0f, (float)_gameDisplay->getWidth() / _gameDisplay->getHeight(), 0.01f, 1000.0f);
 	fboCamera.Pitch(90.0f);
 
-	counter = 0.0f;
+	initCameraData();
+	initLightData();
+
+
+
+
+	//std::cout << counter << '\n';
 }
+
+
 
 void MainGame::initTextures() {
 
@@ -82,6 +91,9 @@ void MainGame::initTextures() {
 
 	lavaTexture = new Texture();
 	lavaTexture->init("..\\res\\lava.jpg");
+
+	whiteTexture = new Texture();
+	whiteTexture->init("..\\res\\white.jpg");
 
 
 	
@@ -136,6 +148,8 @@ void MainGame::initShaders() {
 	FBOsharpenShader = new Shader();
 	FBOsharpenShader->init("..\\res\\FBOShader.vert", "..\\res\\FBOsharpenShader.frag");
 
+	lightShader = new Shader();
+	lightShader->init("..\\res\\lighting.vert", "..\\res\\lighting.frag");
 
 
 	//obj shaders
@@ -143,6 +157,7 @@ void MainGame::initShaders() {
 	shaders.push_back(geoShader);
 	shaders.push_back(eMapShader);
 	shaders.push_back(noiseShader);
+	shaders.push_back(lightShader);
 
 	//FBO shaders
 	FBOShaders.push_back(FBOShader);
@@ -163,8 +178,36 @@ void MainGame::initObjects() {
 	//warp it in a way that if the textures / shaders/ whatever isnt used for an object, delete them. 
 }
 
+void  MainGame::initCameraData() {
 
+	glCreateBuffers(1, &cameraUBO);
+	glNamedBufferStorage(cameraUBO, sizeof(CameraData), nullptr, GL_DYNAMIC_STORAGE_BIT); //GL_DYNAMIC_STORAGE_BIT allows easy creation later
+	glBindBufferBase(GL_UNIFORM_BUFFER, 0, cameraUBO);
 
+}
+
+void MainGame::initLightData() {
+
+	const int maxLights = MAX_LIGHTS;
+
+	glCreateBuffers(1, &lightSSBO);
+	glNamedBufferStorage(lightSSBO, maxLights * sizeof(Light), nullptr, GL_DYNAMIC_STORAGE_BIT);
+	glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 1, lightSSBO);
+
+	lights.resize(maxLights);
+
+	std::vector<Light> readback(lightCount);
+	glGetNamedBufferSubData(lightSSBO, 0, lightCount * sizeof(Light), readback.data());
+
+	for (int i = 0; i < lightCount; i++) 
+	{
+		if (memcmp(&readback[i], &lights[i], sizeof(Light)) != 0)
+			std::cout << "light" << i << " differs" << std::endl;
+	}
+
+	frameStart = SDL_GetPerformanceCounter();
+
+}
 void MainGame::linkADS(const GameObject& obj) //LINK SHADERS???
 {
 	
@@ -210,16 +253,42 @@ void MainGame::linkNoise(const GameObject& obj) {
 	obj.shader->setInt("lavaTexture", 0); //sampler2D
 	obj.shader->setInt("noiseTexture", 1); //sampler2D
 
-	lavaTexture->Bind(0);
-	noiseTexture->Bind(1);
+	lavaTexture->Bind(0); //overwrites initGameObject
+	noiseTexture->Bind(1); //overwrites initGameObject
 
 	
+}
+
+void MainGame::linkLighting(const GameObject& obj)
+{
+	obj.shader->setMat4("model", transform.GetModel());
+	obj.shader->setInt("lightCount", lightCount);
+
+	lavaTexture->Bind(0); //overwrites initGameObject
+	obj.shader->setInt("diffuse", 0);
+
+	const char* names[] = { "lights[0].position", "lights[0].radius", "lights[0].colour", "lights[0].intensity" };
+	GLuint prog = lightShader->ID();
+	for (int i = 0; i < lightCount; i++)
+	{
+		GLuint idx = glGetProgramResourceIndex(prog, GL_BUFFER_VARIABLE, names[i]);
+		GLint offset = -1;
+		GLenum prop = GL_OFFSET;
+		glGetProgramResourceiv(prog, GL_BUFFER_VARIABLE, idx, 1, &prop, 1, nullptr, &offset);
+	std::cout << names[i] << " gpu offset " << offset << std::endl;
+	}
+
+
 }
 
 void MainGame::DrawObjects(const GameObject& obj, const Camera& camera) {
 
 	obj.shader->Bind();
-	obj.shader->Update(obj.transform, camera);
+
+	if (obj.shader != lightShader) {
+		obj.shader->Update(obj.transform, camera);
+	}
+	
 
 	if (obj.shader == ADS) {
 		linkADS(obj);
@@ -240,6 +309,10 @@ void MainGame::DrawObjects(const GameObject& obj, const Camera& camera) {
 		
 	}
 
+	if (obj.shader == lightShader) {
+		linkLighting(obj);
+	}
+
 	if (obj.shader != eMapShader) {
 
 		if (obj.diffuse) {
@@ -257,8 +330,8 @@ void MainGame::drawGame()
 {
 	_gameDisplay->clearDisplay(0.0f, 0.0f, 0.0f, 1.0f);
 
-	//load obj, 
-
+	GetCameraData();
+	GetLightData();
 	objTransform();
 	
 	fbo.BindFBO();
@@ -266,25 +339,21 @@ void MainGame::drawGame()
 	skybox.draw(&myCamera); //draw skybox
 
 	glViewport(0, _gameDisplay->getHeight() - 600, 200, 200); //FBO screen
-	monkey.shader = geoShader;
+	monkey.shader = geoShader; //overwrites initGameObject
 
 	DrawObjects(monkey, fboCamera); //draw fbo monkey
 	skybox.draw(&fboCamera); //draw fbo skybox
 	
 	glViewport(0, 0, _gameDisplay->getWidth(), _gameDisplay->getHeight()); //non FBO scene
 
-	monkey.shader = noiseShader; // CURRENTLY OVERWRITING OBJ CODE - FIND SOLUTION?
+	monkey.shader = lightShader; //overwrites initGameObject
 	DrawObjects(monkey, myCamera); //draw monkey
 	
 	fbo.UnbindFBO();
 
 	RenderFBO();
+	UpdateCounter();
 	
-	counter = counter + 0.01f;
-		
-	glEnableClientState(GL_COLOR_ARRAY); 
-	glEnd();
-
 	_gameDisplay->swapBuffer();
 } 
 
@@ -292,7 +361,7 @@ void MainGame::objTransform() {
 
 	monkey.transform.SetPos(glm::vec3(0.0, 0.0, 0.0));
 	monkey.transform.SetRot(glm::vec3(0.0, counter * 1, 0.0));
-	monkey.transform.SetScale(glm::vec3(5.0, 5.0, 5.0));
+	monkey.transform.SetScale(glm::vec3(10.0, 10.0, 10.0));
 }
 
 
@@ -332,4 +401,46 @@ void MainGame::ChangeFBOShader() {
 		
 		FBOshaderCounter = 0; //go back to start of list
 	}
+}
+
+void MainGame::GetCameraData() {
+
+	CameraData camData;
+
+	camData.view = myCamera.getView();
+	camData.projection = myCamera.getProjection();
+	camData.pos = myCamera.getPos();
+
+	glNamedBufferSubData(cameraUBO, 0, sizeof(camData), &camData);
+
+}
+
+void MainGame::GetLightData() {
+
+	lightCount = 4;
+
+	for (int i = 0; i < lightCount; i++) 
+	{
+		float two_pi = TWO_PI;
+		float radius = 2.2f;
+
+		float angle = i * two_pi / lightCount + counter;
+		lights[i].pos = glm::vec3(cosf(angle) * 2.0f, 0.4f, sinf(angle) * 2.0f);
+		lights[i].radius = radius;
+		lights[i].color = glm::vec3(0.5f + 0.5f * cosf(angle), 0.5f + 0.5f * sinf(angle), 0.5f);
+		lights[i].intensity = 24.0f / lightCount;
+	}
+
+	glNamedBufferSubData(lightSSBO, 0, lightCount * sizeof(Light), lights.data());
+}
+
+void MainGame::UpdateCounter() {
+
+	Uint64 now = SDL_GetPerformanceCounter();
+	double frameMs = (now - frameStart) * 1000.0 / SDL_GetPerformanceFrequency();
+	frameStart = now;
+
+	counter += (float)(frameMs / 1000.0); //60fps
+
+	std::cout << frameMs << std::endl;
 }
