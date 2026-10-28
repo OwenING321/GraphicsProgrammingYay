@@ -45,6 +45,12 @@ void MainGame::processInput()
 		case SDL_QUIT:
 			_gameState = GameState::EXIT;
 			break;
+
+		case SDL_MOUSEMOTION:
+			float sensitivity = 0.002f;
+			myCamera.RotateY(-evnt.motion.yrel * sensitivity);
+			myCamera.Pitch(-evnt.motion.yrel * sensitivity);
+			break;
 		}
 	}
 }
@@ -171,8 +177,16 @@ void MainGame::initObjects() {
 
 	monkey.mesh = new Mesh(); 
 	monkey.mesh->loadModel("..\\res\\monkey3.obj");
-	monkey.shader = noiseShader;//overwritten later - fix
+	monkey.shader = lightShader;//overwritten later - fix
 	monkey.diffuse = lavaTexture; //overwritten later - fix
+
+	//Sun
+	sun.mesh = new Mesh();
+	sun.mesh->loadModel("..\\res\\ball.obj");
+	sun.shader = noiseShader;
+	sun.diffuse = lavaTexture;
+	
+
 
 
 	//warp it in a way that if the textures / shaders/ whatever isnt used for an object, delete them. 
@@ -212,15 +226,16 @@ void MainGame::linkADS(const GameObject& obj) //LINK SHADERS???
 {
 	
 	glm::vec3 lightPos(10.0f, 10.0f, -10.0f);
-	glm::vec3 lightColor(1.0f, 1.0f, 1.0f);
-	glm::vec3 objectColor(1.0f, 0.0f, 0.0f);
+	glm::vec3 lightColor(1.0, 0.929, 0.141);
+	glm::vec3 objectColor(1.0f, 1.0f, 1.0f);
 
+	glm::mat4 modelMatrix = obj.transform.GetModel();
+	obj.shader->setMat4("model", modelMatrix);
 	
 	obj.shader->setVec3("lightPos", lightPos);
 	obj.shader->setVec3("lightColor", lightColor);
 	obj.shader->setVec3("objectColor", objectColor);
-	glm::mat4 modelMatrix = obj.transform.GetModel();
-	obj.shader->setMat4("model", modelMatrix);
+	
 }
 
 void MainGame::linkGeo(const GameObject& obj) {
@@ -246,9 +261,9 @@ void MainGame::linkEMapping(const GameObject& obj) {
 void MainGame::linkNoise(const GameObject& obj) {
 
 	obj.shader->setFloat("time", counter / 10);
-	obj.shader->setFloat("fogDensity", 0.5);
+	obj.shader->setFloat("fogDensity", 1.2);
 	obj.shader->setVec3("fogColor", glm::vec3(0.2f, 0.0f, 0.4f));
-	obj.shader->setFloat("maxDist", 100.0f);
+	obj.shader->setFloat("maxDist", 1000.0f);
 	obj.shader->setFloat("minDist", 0.0f);
 	obj.shader->setInt("lavaTexture", 0); //sampler2D
 	obj.shader->setInt("noiseTexture", 1); //sampler2D
@@ -341,12 +356,13 @@ void MainGame::drawGame()
 	glViewport(0, _gameDisplay->getHeight() - 600, 200, 200); //FBO screen
 	monkey.shader = geoShader; //overwrites initGameObject
 
-	DrawObjects(monkey, fboCamera); //draw fbo monkey
-	skybox.draw(&fboCamera); //draw fbo skybox
+	//DrawObjects(monkey, fboCamera); //draw fbo monkey
+	//skybox.draw(&fboCamera); //draw fbo skybox
 	
 	glViewport(0, 0, _gameDisplay->getWidth(), _gameDisplay->getHeight()); //non FBO scene
 
 	monkey.shader = lightShader; //overwrites initGameObject
+	DrawObjects(sun, myCamera);
 	DrawObjects(monkey, myCamera); //draw monkey
 	
 	fbo.UnbindFBO();
@@ -362,6 +378,12 @@ void MainGame::objTransform() {
 	monkey.transform.SetPos(glm::vec3(0.0, 0.0, 0.0));
 	monkey.transform.SetRot(glm::vec3(0.0, counter * 1, 0.0));
 	monkey.transform.SetScale(glm::vec3(10.0, 10.0, 10.0));
+
+	
+	sun.transform.SetPos(glm::vec3(-100.0, 75.0, 500.0));
+	sun.transform.SetRot(glm::vec3(0.0, 0.0, 0.0));
+	sun.transform.SetScale(glm::vec3(50.0, 50.0, 50.0));
+
 }
 
 

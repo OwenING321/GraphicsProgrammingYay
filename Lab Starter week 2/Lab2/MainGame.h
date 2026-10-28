@@ -87,6 +87,11 @@ private:
 
 	GameObject monkey;
 	GameObject ball;
+	GameObject sun;
+	GameObject moon;
+	GameObject planet;
+	GameObject otherPlanet;
+	GameObject explodingPlanet;
 
 	Camera myCamera;
 	Camera fboCamera;
