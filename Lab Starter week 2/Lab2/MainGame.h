@@ -57,6 +57,7 @@ private:
 
 	void DrawObjects(const GameObject& obj, const Camera& camera);
 	void linkNoise(const GameObject& obj);
+	void linkSun(const GameObject& obj);
 	void initSystems();
 	void processInput();
 	void gameLoop();
@@ -113,6 +114,7 @@ private:
 	Shader* FBOshakeShader;
 	Shader* FBOsharpenShader;
 	Shader* noiseShader;
+	Shader* sunShader;
 
 	Transform transform;
 

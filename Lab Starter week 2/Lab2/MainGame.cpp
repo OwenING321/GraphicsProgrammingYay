@@ -157,6 +157,9 @@ void MainGame::initShaders() {
 	lightShader = new Shader();
 	lightShader->init("..\\res\\lighting.vert", "..\\res\\lighting.frag");
 
+	sunShader = new Shader();
+	sunShader->init("..\\res\\sunLighting.vert", "..\\res\\sunLighting.frag");
+
 
 	//obj shaders
 	shaders.push_back(ADS);
@@ -164,6 +167,7 @@ void MainGame::initShaders() {
 	shaders.push_back(eMapShader);
 	shaders.push_back(noiseShader);
 	shaders.push_back(lightShader);
+	shaders.push_back(sunShader);
 
 	//FBO shaders
 	FBOShaders.push_back(FBOShader);
@@ -175,17 +179,23 @@ void MainGame::initShaders() {
 
 void MainGame::initObjects() {
 
-	monkey.mesh = new Mesh(); 
-	monkey.mesh->loadModel("..\\res\\monkey3.obj");
-	monkey.shader = lightShader;//overwritten later - fix
-	monkey.diffuse = lavaTexture; //overwritten later - fix
+	//monkey.mesh = new Mesh(); 
+	//monkey.mesh->loadModel("..\\res\\monkey3.obj");
+	//monkey.shader = lightShader;//overwritten later - fix
+	//monkey.diffuse = lavaTexture; //overwritten later - fix
 
+	//Planet
+	planet.mesh = new Mesh();
+	planet.mesh->loadModel("..\\res\\ball.obj");
+	planet.shader = noiseShader;
+	planet.diffuse = lavaTexture;
+	
 	//Sun
+
 	sun.mesh = new Mesh();
 	sun.mesh->loadModel("..\\res\\ball.obj");
-	sun.shader = noiseShader;
+	sun.shader = sunShader;
 	sun.diffuse = lavaTexture;
-	
 
 
 
@@ -274,6 +284,26 @@ void MainGame::linkNoise(const GameObject& obj) {
 	
 }
 
+
+void MainGame::linkSun(const GameObject& obj) {
+
+
+	glm::vec3 sunPos(0.0f, 0.0f, 0.0f);
+	glm::vec3 lightColor(1.0, 0.929, 0.141);
+	glm::vec3 objectColor(1.0f, 1.0f, 1.0f);
+
+	glm::mat4 modelMatrix = obj.transform.GetModel();
+	obj.shader->setMat4("model", modelMatrix);
+
+	obj.shader->setVec3("sunPos", sunPos);
+	obj.shader->setVec3("lightColor", lightColor);
+	obj.shader->setVec3("objectColor", objectColor);
+
+	obj.shader->setInt("sunTexture", 0);
+
+
+	obj.shader->setFloat("ambientStrength", 0.2f); //could change to be more dynamic later
+}
 void MainGame::linkLighting(const GameObject& obj)
 {
 	obj.shader->setMat4("model", transform.GetModel());
@@ -328,6 +358,10 @@ void MainGame::DrawObjects(const GameObject& obj, const Camera& camera) {
 		linkLighting(obj);
 	}
 
+	if (obj.shader == sunShader) {
+		linkSun(obj);
+	}
+
 	if (obj.shader != eMapShader) {
 
 		if (obj.diffuse) {
@@ -362,8 +396,8 @@ void MainGame::drawGame()
 	glViewport(0, 0, _gameDisplay->getWidth(), _gameDisplay->getHeight()); //non FBO scene
 
 	monkey.shader = lightShader; //overwrites initGameObject
-	DrawObjects(sun, myCamera);
-	DrawObjects(monkey, myCamera); //draw monkey
+	DrawObjects(planet, myCamera);
+	DrawObjects(sun, myCamera); //draw monkey
 	
 	fbo.UnbindFBO();
 
@@ -375,14 +409,19 @@ void MainGame::drawGame()
 
 void MainGame::objTransform() {
 
-	monkey.transform.SetPos(glm::vec3(0.0, 0.0, 0.0));
-	monkey.transform.SetRot(glm::vec3(0.0, counter * 1, 0.0));
-	monkey.transform.SetScale(glm::vec3(10.0, 10.0, 10.0));
+	//monkey.transform.SetPos(glm::vec3(0.0, 0.0, 0.0));
+	//monkey.transform.SetRot(glm::vec3(0.0, counter * 1, 0.0));
+	//monkey.transform.SetScale(glm::vec3(10.0, 10.0, 10.0));
 
 	
-	sun.transform.SetPos(glm::vec3(-100.0, 75.0, 500.0));
+	planet.transform.SetPos(glm::vec3(-100.0, 75.0, 500.0));
+	planet.transform.SetRot(glm::vec3(0.0, counter * 0.1, 0.0));
+	planet.transform.SetScale(glm::vec3(50.0, 50.0, 50.0));
+
+
+	sun.transform.SetPos(glm::vec3((-90.0 + counter) * 4, 75.0, 800.0));
 	sun.transform.SetRot(glm::vec3(0.0, 0.0, 0.0));
-	sun.transform.SetScale(glm::vec3(50.0, 50.0, 50.0));
+	sun.transform.SetScale(glm::vec3(25.0, 25.0, 25.0));
 
 }
 
@@ -439,7 +478,7 @@ void MainGame::GetCameraData() {
 
 void MainGame::GetLightData() {
 
-	lightCount = 4;
+	lightCount = 1;
 
 	for (int i = 0; i < lightCount; i++) 
 	{

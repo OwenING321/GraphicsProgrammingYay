@@ -86,6 +86,9 @@
     <ClInclude Include="FBO.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="notes.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="..\res\shader.frag">
@@ -165,6 +168,12 @@
     </None>
     <None Include="MACROS.h">
       <Filter>Header Files</Filter>
+    </None>
+    <None Include="..\res\sunLighting.frag">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="..\res\sunLighting.vert">
+      <Filter>Resource Files</Filter>
     </None>
   </ItemGroup>
   <ItemGroup>

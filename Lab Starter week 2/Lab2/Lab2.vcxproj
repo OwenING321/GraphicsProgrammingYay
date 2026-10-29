@@ -91,6 +91,7 @@
     <ClInclude Include="GameObject.h" />
     <ClInclude Include="MainGame.h" />
     <ClInclude Include="Mesh.h" />
+    <ClInclude Include="notes.h" />
     <ClInclude Include="obj_loader.h" />
     <ClInclude Include="Shader.h" />
     <ClInclude Include="SkyBox.h" />
@@ -124,6 +125,8 @@
     <None Include="..\res\shaderRim.vert" />
     <None Include="..\res\shaderSkybox.frag" />
     <None Include="..\res\shaderSkybox.vert" />
+    <None Include="..\res\sunLighting.frag" />
+    <None Include="..\res\sunLighting.vert" />
     <None Include="MACROS.h" />
   </ItemGroup>
   <ItemGroup>
