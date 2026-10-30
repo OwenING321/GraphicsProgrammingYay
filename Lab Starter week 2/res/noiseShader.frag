@@ -1,26 +1,5 @@
 #version 400
-/*
-layout(location = 0) out vec4 FragColour;
-uniform float time;
 
-in Vertex_DATA {
-
-  vec2 tC;
-  vec4 v_pos;
-
-  vec3 v_norm;
-  vec3 fragPos;
-}
-vs_In;
-
-void main() {
-
-  vec2 position = -1.0 + 3.0 * vs_In.tC;
-  vec3 fragNormal = normalize(vs_In.v_norm);
-
-  FragColour = vec4(fragNormal * 0.5 + 0.5, 1);
-}
-*/
 layout(location = 0) out vec4 FragColour;
 uniform float time;
 
@@ -30,6 +9,7 @@ uniform float minDist; // fog min distance
 uniform float fogDensity;
 uniform vec3 fogColor;
 uniform vec3 sunPos;
+uniform vec3 sunColor;
 uniform vec3 camPos;
 uniform sampler2D noiseTexture; // noise texture
 uniform sampler2D lavaTexture;  // lava texture
@@ -54,13 +34,16 @@ void main() {
   vec3 sunDir = normalize(sunPos - vs_In.fragPos);
 
   // diffuse lighting from sun
-  float diff = max(dot(fragNormal, sunDir), 0.0); // curently producing 0
+  float diff = max(dot(fragNormal, sunDir), 0.0);
+  diff = diff * 0.5 + 0.5; // HALF LAMBERT
 
   // ambient light - dark side isnt completely dark
 
-  float ambient = 1.30f; // change to uniform if works
+  // float ambient = 2.0f; // change to uniform if works
+  vec3 ambient = vec3(0.05, 0.02, 0.01);
+  vec3 diffuse = diff * sunColor;
 
-  float lighting = ambient + diff;
+  vec3 lighting = (ambient + diffuse);
 
   vec4 noise = texture(noiseTexture, vs_In.tC); // noise texture
 
@@ -70,17 +53,18 @@ void main() {
       rimFactor,
       rimThickness); // Adjust the exponent to control the sharpness of the rim
 
-  float sunFacing = max(dot(fragNormal, sunDir), 0);
-  float atmosphere = rim * sunFacing;
+  float sunFacing = max(dot(fragNormal, sunDir), 0.0);
+
+  float atmosphere = rim * pow(sunFacing, 0.5); // pow makes glow spread further
 
   vec2 T1 =
-      vs_In.tC + vec2(1.5, -1.5) * 0.2 * time; // "time" 'animates' the texture
-  vec2 T2 = vs_In.tC + vec2(-0.5, 2.0) * 0.1 * time; // as above
+      vs_In.tC + vec2(1.5, -1.5) * 0.1 * time; // "time" 'animates' the texture
+  vec2 T2 = vs_In.tC + vec2(-0.5, 2.0) * 0.05 * time; // as above
 
-  T1.x += noise.x * 8; // offset change these 4 values to see the change in
-                       // frequency, see notes at end of shader.
+  T1.x += noise.x * 1; // offset change these 4 values to see the change in
   T1.y += noise.y * 2;
-  T2.x -= noise.y * 0.8; // this just offsets the texture coordinates
+
+  T2.x -= noise.y * 2;   // this just offsets the texture coordinates
   T2.y += noise.z * 0.8; // but allows us to offset y&z in opposite directions
 
   float p = texture(noiseTexture, T1).r; // get the alpha from the noise texture
@@ -102,16 +86,18 @@ void main() {
 
   FragColour = temp;
   FragColour.rgb *= lighting; // multiplies lava colours by sun direction
+  FragColour.rgb += sunColor * diff * 0.3;
+  // FragColour.rgb += sunColor * diff * 0.5; // add light on top of purple
+  // effect
 
   vec3 atmosphereColor =
-      vec3(0.3, 0.6, 1.0); // turn into uniform vec3(0.2f, 0.0f, 0.4f);
+      vec3(0.2, 0.5, 1.0); // turn into uniform vec3(0.2f, 0.0f, 0.4f);
   FragColour.rgb += atmosphereColor * atmosphere * rimLightIntensity;
 
-  float dist = abs(vs_In.v_pos.z); // absolute value
-  float fogFactor = (maxDist - dist) / (maxDist - minDist);
-  fogFactor = clamp(fogFactor, 0.0, 1.0); // constrain range
+  float dist = length(camPos - vs_In.fragPos); // absolute value
+  float fogFactor = clamp((maxDist - dist) / (maxDist - minDist), 0, 1);
 
-  FragColour = mix(FragColour, vec4(fogColor, FragColour.w), fogFactor);
+  FragColour = mix(vec4(fogColor, FragColour.w), FragColour, fogFactor);
 }
 
 // A quad with the texture coordinates 0,0 on the one corner and 2,2 on the

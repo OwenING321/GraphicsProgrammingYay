@@ -130,15 +130,14 @@ private:
 	int FBOshaderCounter = 0;
 	bool previousTabState = false;
 
-
 	//space
 
-	float rimLightIntensity = 35.25;
-	float rimThickness = 1.35;
+	float rimLightIntensity = 5.6;
+	float rimThickness = 4.3;
 
 	glm::vec3 sunPos =
 	{
-		-30.0f,
+		-60.0f,
 		20.0f,
 		-15.0f
 	};

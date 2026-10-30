@@ -269,16 +269,17 @@ void MainGame::linkEMapping(const GameObject& obj) {
 void MainGame::linkNoise(const GameObject& obj) {
 
 	glm::vec3 sunPos = *sun.transform.GetPos();
-
+	glm::vec3 sunColor = glm::vec3(1.0, 0.75, 0.3);
 
 	obj.shader->setVec3("sunPos", sunPos);
+	obj.shader->setVec3("sunColor", sunColor);
 	obj.shader->setVec3("camPos", myCamera.getPos());
 	obj.shader->setFloat("rimLightIntensity", rimLightIntensity);
 	obj.shader->setFloat("rimThickness", rimThickness);
 	obj.shader->setFloat("time", counter / 10);
-	obj.shader->setFloat("fogDensity", 1.5f);
+	obj.shader->setFloat("fogDensity", 1.0f);
 	obj.shader->setVec3("fogColor", glm::vec3(0.2f, 0.0f, 0.4f));
-	obj.shader->setFloat("maxDist", 1000.0f);
+	obj.shader->setFloat("maxDist", 100.0f);
 	obj.shader->setFloat("minDist", 0.0f);
 	obj.shader->setInt("lavaTexture", 0); //sampler2D
 	obj.shader->setInt("noiseTexture", 1); //sampler2D
@@ -311,7 +312,7 @@ void MainGame::linkSun(const GameObject& obj) {
 	obj.shader->setInt("sunTexture", 0);
 
 
-	obj.shader->setFloat("ambientStrength", 1.5f); //could change to be more dynamic later
+	obj.shader->setFloat("ambientStrength", 2.0f); //Sun brightness
 }
 void MainGame::linkLighting(const GameObject& obj)
 {
