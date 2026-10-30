@@ -73,6 +73,9 @@ private:
 	void KeyInput();
 	void ChangeFBOShader();
 	void UpdateCounter();
+	void FineTuneVariables();
+
+	bool sunMoonCheck();
 
 	GLuint cameraUBO;
 	GLuint lightSSBO;
@@ -126,5 +129,24 @@ private:
 	float counter;
 	int FBOshaderCounter = 0;
 	bool previousTabState = false;
+
+
+	//space
+
+	float rimLightIntensity = 35.25;
+	float rimThickness = 1.35;
+
+	glm::vec3 sunPos =
+	{
+		-30.0f,
+		20.0f,
+		-15.0f
+	};
+
+	glm::vec3 sunPosXchanger = glm::vec3(1, 0, 0);
+	glm::vec3 sunPosYchanger = glm::vec3(0, 1, 0);
+	glm::vec3 sunPosZchanger = glm::vec3(0, 0, 1);
 };
+
+
 

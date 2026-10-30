@@ -31,6 +31,7 @@ void MainGame::gameLoop()
 		processInput();
 		KeyInput();
 		drawGame();
+		
 	}
 }
 
@@ -48,8 +49,8 @@ void MainGame::processInput()
 
 		case SDL_MOUSEMOTION:
 			float sensitivity = 0.002f;
-			myCamera.RotateY(-evnt.motion.yrel * sensitivity);
-			myCamera.Pitch(-evnt.motion.yrel * sensitivity);
+			myCamera.RotateY(-evnt.motion.xrel * sensitivity);
+			myCamera.Pitch(evnt.motion.yrel * sensitivity);
 			break;
 		}
 	}
@@ -66,7 +67,7 @@ void MainGame::initSystems()
 	initObjects();
 	
 
-	myCamera.initCamera(glm::vec3(0, 0, -50), 50.0f, (float)_gameDisplay->getWidth()/_gameDisplay->getHeight(), 0.01f, 1000.0f);
+	myCamera.initCamera(glm::vec3(0, 5, 0), 70.0f, (float)_gameDisplay->getWidth()/_gameDisplay->getHeight(), 0.01f, 1000.0f);
 	fboCamera.initCamera(glm::vec3(0, 30, 10), 70.0f, (float)_gameDisplay->getWidth() / _gameDisplay->getHeight(), 0.01f, 1000.0f);
 	fboCamera.Pitch(90.0f);
 
@@ -74,9 +75,6 @@ void MainGame::initSystems()
 	initLightData();
 
 
-
-
-	//std::cout << counter << '\n';
 }
 
 
@@ -196,13 +194,14 @@ void MainGame::initObjects() {
 	sun.mesh->loadModel("..\\res\\ball.obj");
 	sun.shader = sunShader;
 	sun.diffuse = lavaTexture;
+	sun.transform.SetPos(sunPos) ;
 
 
 
 	//warp it in a way that if the textures / shaders/ whatever isnt used for an object, delete them. 
 }
 
-void  MainGame::initCameraData() {
+void MainGame::initCameraData() {
 
 	glCreateBuffers(1, &cameraUBO);
 	glNamedBufferStorage(cameraUBO, sizeof(CameraData), nullptr, GL_DYNAMIC_STORAGE_BIT); //GL_DYNAMIC_STORAGE_BIT allows easy creation later
@@ -225,8 +224,7 @@ void MainGame::initLightData() {
 
 	for (int i = 0; i < lightCount; i++) 
 	{
-		if (memcmp(&readback[i], &lights[i], sizeof(Light)) != 0)
-			std::cout << "light" << i << " differs" << std::endl;
+		if (memcmp(&readback[i], &lights[i], sizeof(Light)) != 0);
 	}
 
 	frameStart = SDL_GetPerformanceCounter();
@@ -270,25 +268,36 @@ void MainGame::linkEMapping(const GameObject& obj) {
 
 void MainGame::linkNoise(const GameObject& obj) {
 
+	glm::vec3 sunPos = *sun.transform.GetPos();
+
+
+	obj.shader->setVec3("sunPos", sunPos);
+	obj.shader->setVec3("camPos", myCamera.getPos());
+	obj.shader->setFloat("rimLightIntensity", rimLightIntensity);
+	obj.shader->setFloat("rimThickness", rimThickness);
 	obj.shader->setFloat("time", counter / 10);
-	obj.shader->setFloat("fogDensity", 1.2);
+	obj.shader->setFloat("fogDensity", 1.5f);
 	obj.shader->setVec3("fogColor", glm::vec3(0.2f, 0.0f, 0.4f));
 	obj.shader->setFloat("maxDist", 1000.0f);
 	obj.shader->setFloat("minDist", 0.0f);
 	obj.shader->setInt("lavaTexture", 0); //sampler2D
 	obj.shader->setInt("noiseTexture", 1); //sampler2D
 
+	glm::mat4 modelMatrix = obj.transform.GetModel();
+	obj.shader->setMat4("model", modelMatrix);
+
 	lavaTexture->Bind(0); //overwrites initGameObject
 	noiseTexture->Bind(1); //overwrites initGameObject
-
 	
+
 }
 
 
 void MainGame::linkSun(const GameObject& obj) {
 
+	//obj.shader->setBool("nameofBool", sunMoonCheck());
 
-	glm::vec3 sunPos(0.0f, 0.0f, 0.0f);
+	glm::vec3 sunPos = *sun.transform.GetPos();
 	glm::vec3 lightColor(1.0, 0.929, 0.141);
 	glm::vec3 objectColor(1.0f, 1.0f, 1.0f);
 
@@ -302,7 +311,7 @@ void MainGame::linkSun(const GameObject& obj) {
 	obj.shader->setInt("sunTexture", 0);
 
 
-	obj.shader->setFloat("ambientStrength", 0.2f); //could change to be more dynamic later
+	obj.shader->setFloat("ambientStrength", 1.5f); //could change to be more dynamic later
 }
 void MainGame::linkLighting(const GameObject& obj)
 {
@@ -312,16 +321,16 @@ void MainGame::linkLighting(const GameObject& obj)
 	lavaTexture->Bind(0); //overwrites initGameObject
 	obj.shader->setInt("diffuse", 0);
 
-	const char* names[] = { "lights[0].position", "lights[0].radius", "lights[0].colour", "lights[0].intensity" };
-	GLuint prog = lightShader->ID();
-	for (int i = 0; i < lightCount; i++)
-	{
-		GLuint idx = glGetProgramResourceIndex(prog, GL_BUFFER_VARIABLE, names[i]);
-		GLint offset = -1;
-		GLenum prop = GL_OFFSET;
-		glGetProgramResourceiv(prog, GL_BUFFER_VARIABLE, idx, 1, &prop, 1, nullptr, &offset);
-	std::cout << names[i] << " gpu offset " << offset << std::endl;
-	}
+	//const char* names[] = { "lights[0].position", "lights[0].radius", "lights[0].colour", "lights[0].intensity" };
+	//GLuint prog = lightShader->ID();
+	//for (int i = 0; i < lightCount; i++)
+	//{
+	//	GLuint idx = glGetProgramResourceIndex(prog, GL_BUFFER_VARIABLE, names[i]);
+	//	GLint offset = -1;
+	//	GLenum prop = GL_OFFSET;
+	//	glGetProgramResourceiv(prog, GL_BUFFER_VARIABLE, idx, 1, &prop, 1, nullptr, &offset);
+	//std::cout << names[i] << " gpu offset " << offset << std::endl;
+	//}
 
 
 }
@@ -407,21 +416,38 @@ void MainGame::drawGame()
 	_gameDisplay->swapBuffer();
 } 
 
+bool MainGame::sunMoonCheck() {
+
+	glm::vec3 sunPos = *sun.transform.GetPos();
+	glm::vec3 moonPos = *moon.transform.GetPos();
+	float acceptedDist = 20.0f;
+
+	float distance = glm::length(sunPos - moonPos);
+
+	if (distance < acceptedDist) return true;
+
+	return false;
+}
 void MainGame::objTransform() {
+
+//   KEY: changing X value brings object Away(+)/towards(-) based on current camera position
+//   KEY: changing Y value moves object up(+)/down(-)
+//   KEY: changing Z vaule moves object left(+)/right(-)based on current camera position
 
 	//monkey.transform.SetPos(glm::vec3(0.0, 0.0, 0.0));
 	//monkey.transform.SetRot(glm::vec3(0.0, counter * 1, 0.0));
 	//monkey.transform.SetScale(glm::vec3(10.0, 10.0, 10.0));
 
 	
-	planet.transform.SetPos(glm::vec3(-100.0, 75.0, 500.0));
+	planet.transform.SetPos(glm::vec3(-50.0, 10.0, -10.0));
 	planet.transform.SetRot(glm::vec3(0.0, counter * 0.1, 0.0));
-	planet.transform.SetScale(glm::vec3(50.0, 50.0, 50.0));
+	planet.transform.SetScale(glm::vec3(10.0, 10.0, 10.0));
 
+	//sun.transform.SetPos(glm::vec3(-30.0, 20, -15));
+	//sun.transform.SetPos(glm::vec3((-75 + counter / 1.5), (-10.0 + counter / 2), -10.0 + counter * 2)); //90, 20, 0
+	sun.transform.SetRot(glm::vec3(0.0, counter * 0.1, 0.0));
+	sun.transform.SetScale(glm::vec3(5.0, 5.0, 5.0));
 
-	sun.transform.SetPos(glm::vec3((-90.0 + counter) * 4, 75.0, 800.0));
-	sun.transform.SetRot(glm::vec3(0.0, 0.0, 0.0));
-	sun.transform.SetScale(glm::vec3(25.0, 25.0, 25.0));
 
 }
 
@@ -439,19 +465,6 @@ void MainGame::RenderFBO() {
 	glBindVertexArray(fbo.quadVAO);
 	glBindTexture(GL_TEXTURE_2D, fbo.cBO);
 	glDrawArrays(GL_TRIANGLES, 0, 6);
-
-}
-
-void MainGame::KeyInput() {
-
-	const Uint8* state = SDL_GetKeyboardState(NULL);
-	bool tabPressed = state[SDL_SCANCODE_TAB];
-	
-	if (tabPressed && !previousTabState) {
-
-		ChangeFBOShader();	
-	}
-	previousTabState = tabPressed;
 
 }
 
@@ -504,4 +517,54 @@ void MainGame::UpdateCounter() {
 	counter += (float)(frameMs / 1000.0); //60fps
 
 	std::cout << frameMs << std::endl;
+}
+
+void MainGame::KeyInput() {
+
+	FineTuneVariables();
+
+	const Uint8* state = SDL_GetKeyboardState(NULL);
+	bool tabPressed = state[SDL_SCANCODE_TAB];
+
+	if (tabPressed && !previousTabState) {
+
+		ChangeFBOShader();
+	}
+	previousTabState = tabPressed;
+
+}
+
+void MainGame::FineTuneVariables() {
+
+	const Uint8* state = SDL_GetKeyboardState(NULL);
+
+
+	if (state[SDL_SCANCODE_W]) sunPos -= sunPosXchanger; //forward
+
+	if (state[SDL_SCANCODE_S])  sunPos += sunPosXchanger; //back
+
+	if (state[SDL_SCANCODE_E]) sunPos += sunPosYchanger; //up
+	
+	if(state[SDL_SCANCODE_Q])  sunPos -= sunPosYchanger; //down
+
+	if (state[SDL_SCANCODE_D])  sunPos -= sunPosZchanger; //right
+
+	if (state[SDL_SCANCODE_A])  sunPos += sunPosZchanger; //left
+	
+	if (state[SDL_SCANCODE_UP]) rimLightIntensity += 0.05f;
+
+	if (state[SDL_SCANCODE_DOWN]) rimLightIntensity -= 0.05f;
+
+	if (state[SDL_SCANCODE_LEFT]) rimThickness += 0.05f;
+
+	if (state[SDL_SCANCODE_RIGHT]) rimThickness -= 0.05f;
+
+	rimLightIntensity = glm::clamp(rimLightIntensity, 0.0f, 50.0f);
+	rimThickness = glm::clamp(rimThickness, 0.0f, 50.0f);
+
+	std::cout<< "Intensity: " << rimLightIntensity
+		<< " Thickness: " << rimThickness
+		<< '\r';
+
+	sun.transform.SetPos(sunPos);
 }

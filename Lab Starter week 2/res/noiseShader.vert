@@ -20,7 +20,8 @@ void main() {
 
   vs_Out.v_pos = transform * vec4(VertexPosition, 1.0);
   vs_Out.fragPos = vec3(model * vec4(VertexPosition, 1.0));
-  vs_Out.v_norm = normalise(mat3 transpose(inverse(model))) * VertexNormal;
+  vs_Out.v_norm = normalize(mat3(transpose(inverse(model))) * VertexNormal);
+  // vs_Out.v_norm = VertexNormal;
   vs_Out.tC = VertexTexCoord;
 
   gl_Position = transform * vec4(VertexPosition, 1.0);

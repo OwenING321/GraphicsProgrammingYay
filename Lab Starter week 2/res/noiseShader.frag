@@ -1,16 +1,7 @@
 #version 400
-
+/*
 layout(location = 0) out vec4 FragColour;
 uniform float time;
-
-uniform float maxDist; // fog max distance
-uniform float minDist; // fog min distance
-uniform float fogDensity;
-uniform vec3 fogColor;
-
-uniform sampler2D noiseTexture; // noise texture
-uniform sampler2D lavaTexture;  // lava texture
-uniform float rimIntensity;
 
 in Vertex_DATA {
 
@@ -25,14 +16,62 @@ vs_In;
 void main() {
 
   vec2 position = -1.0 + 3.0 * vs_In.tC;
+  vec3 fragNormal = normalize(vs_In.v_norm);
 
-  vec4 noise = texture2D(noiseTexture, vs_In.tC); // noise texture
+  FragColour = vec4(fragNormal * 0.5 + 0.5, 1);
+}
+*/
+layout(location = 0) out vec4 FragColour;
+uniform float time;
 
-  float rimFactor =
-      1.0 - pow(1.0 - max(dot(viewDir, fragNormal), 0.0), rimIntensity);
-  float rim =
-      pow(rimFactor, 1.0) *
-      rimIntensity; // Adjust the exponent to control the sharpness of the rim
+uniform mat4 model;
+uniform float maxDist; // fog max distance
+uniform float minDist; // fog min distance
+uniform float fogDensity;
+uniform vec3 fogColor;
+uniform vec3 sunPos;
+uniform vec3 camPos;
+uniform sampler2D noiseTexture; // noise texture
+uniform sampler2D lavaTexture;  // lava texture
+uniform float rimLightIntensity;
+uniform float rimThickness;
+
+in Vertex_DATA {
+
+  vec2 tC;
+  vec4 v_pos;
+
+  vec3 v_norm;
+  vec3 fragPos;
+}
+vs_In;
+
+void main() {
+
+  vec2 position = -1.0 + 3.0 * vs_In.tC;
+  vec3 fragNormal = normalize(vs_In.v_norm);
+  vec3 viewDir = normalize(camPos - vs_In.fragPos);
+  vec3 sunDir = normalize(sunPos - vs_In.fragPos);
+
+  // diffuse lighting from sun
+  float diff = max(dot(fragNormal, sunDir), 0.0); // curently producing 0
+
+  // ambient light - dark side isnt completely dark
+
+  float ambient = 1.30f; // change to uniform if works
+
+  float lighting = ambient + diff;
+
+  vec4 noise = texture(noiseTexture, vs_In.tC); // noise texture
+
+  float rimFactor = 1.0 - max(dot(viewDir, fragNormal), 0.0);
+
+  float rim = pow(
+      rimFactor,
+      rimThickness); // Adjust the exponent to control the sharpness of the rim
+
+  float sunFacing = max(dot(fragNormal, sunDir), 0);
+  float atmosphere = rim * sunFacing;
 
   vec2 T1 =
       vs_In.tC + vec2(1.5, -1.5) * 0.2 * time; // "time" 'animates' the texture
@@ -44,11 +83,10 @@ void main() {
   T2.x -= noise.y * 0.8; // this just offsets the texture coordinates
   T2.y += noise.z * 0.8; // but allows us to offset y&z in opposite directions
 
-  float p =
-      texture2D(noiseTexture, T1).r; // get the alpha from the noise texture
+  float p = texture(noiseTexture, T1).r; // get the alpha from the noise texture
 
   vec4 color =
-      texture2D(lavaTexture, T2); // coloured texture offset can here or above
+      texture(lavaTexture, T2); // coloured texture offset can here or above
 
   vec4 temp = color * (vec4(p) * 1.5) + color; // add/remove the last colour //
 
@@ -63,6 +101,11 @@ void main() {
   } // = vec2(0.0,0.0)
 
   FragColour = temp;
+  FragColour.rgb *= lighting; // multiplies lava colours by sun direction
+
+  vec3 atmosphereColor =
+      vec3(0.3, 0.6, 1.0); // turn into uniform vec3(0.2f, 0.0f, 0.4f);
+  FragColour.rgb += atmosphereColor * atmosphere * rimLightIntensity;
 
   float dist = abs(vs_In.v_pos.z); // absolute value
   float fogFactor = (maxDist - dist) / (maxDist - minDist);
@@ -72,12 +115,13 @@ void main() {
 }
 
 // A quad with the texture coordinates 0,0 on the one corner and 2,2 on the
-// other corner, means the texture is tiled 4 times, 2 times in each direction.
+// other corner, means the texture is tiled 4 times, 2 times in each
+// direction.
 //
-// Now if you have the same quad with 4,4 on the other corner instead you have
-// the texture tiled 16 times, 4 times in each direction.
+// Now if you have the same quad with 4,4 on the other corner instead you
+// have the texture tiled 16 times, 4 times in each direction.
 //
-// If you increase the texture coordinates without increasing the size of the
-// quad you are drawing a larger portion of the texture on the same surface,
-// thus making the texture itself look smaller. AND in our case increasing the
-// frequncy (amount) of alpha channel information.
+// If you increase the texture coordinates without increasing the size of
+// the quad you are drawing a larger portion of the texture on the same
+// surface, thus making the texture itself look smaller. AND in our case
+// increasing the frequncy (amount) of alpha channel information.
