@@ -103,6 +103,8 @@
     <None Include="..\res\ADS.frag" />
     <None Include="..\res\ADS.vert" />
     <None Include="..\res\CameraShakeShader.Vert" />
+    <None Include="..\res\FBOglowShader.frag" />
+    <None Include="..\res\FBOglowShader.vert" />
     <None Include="..\res\FBOsharpenShader.frag" />
     <None Include="..\res\eMapping.frag" />
     <None Include="..\res\eMapping.vert" />

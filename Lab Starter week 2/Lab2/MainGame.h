@@ -118,6 +118,7 @@ private:
 	Shader* FBOsharpenShader;
 	Shader* noiseShader;
 	Shader* sunShader;
+	Shader* FBOglowShader;
 
 	Transform transform;
 
@@ -132,14 +133,14 @@ private:
 
 	//space
 
-	float rimLightIntensity = 5.6;
-	float rimThickness = 4.3;
+	float rimLightIntensity = 8.4;
+	float rimThickness = 7.0;
 
 	glm::vec3 sunPos =
 	{
-		-60.0f,
-		20.0f,
-		-15.0f
+		-49.0f,
+		21.0f,
+		-31.0f
 	};
 
 	glm::vec3 sunPosXchanger = glm::vec3(1, 0, 0);

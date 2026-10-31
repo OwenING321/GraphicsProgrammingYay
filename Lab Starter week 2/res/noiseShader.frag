@@ -9,7 +9,7 @@ uniform float minDist; // fog min distance
 uniform float fogDensity;
 uniform vec3 fogColor;
 uniform vec3 sunPos;
-uniform vec3 sunColor;
+uniform vec3 planetColor;
 uniform vec3 camPos;
 uniform sampler2D noiseTexture; // noise texture
 uniform sampler2D lavaTexture;  // lava texture
@@ -39,9 +39,8 @@ void main() {
 
   // ambient light - dark side isnt completely dark
 
-  // float ambient = 2.0f; // change to uniform if works
   vec3 ambient = vec3(0.05, 0.02, 0.01);
-  vec3 diffuse = diff * sunColor;
+  vec3 diffuse = diff * planetColor;
 
   vec3 lighting = (ambient + diffuse);
 
@@ -86,12 +85,13 @@ void main() {
 
   FragColour = temp;
   FragColour.rgb *= lighting; // multiplies lava colours by sun direction
-  FragColour.rgb += sunColor * diff * 0.3;
+  FragColour.rgb += planetColor * diff * 0.3;
   // FragColour.rgb += sunColor * diff * 0.5; // add light on top of purple
   // effect
 
   vec3 atmosphereColor =
-      vec3(0.2, 0.5, 1.0); // turn into uniform vec3(0.2f, 0.0f, 0.4f);
+      vec3(0.8, 0.3, 0.4); // turn into uniform vec3(0.2f, 0.0f, 0.4f);
+
   FragColour.rgb += atmosphereColor * atmosphere * rimLightIntensity;
 
   float dist = length(camPos - vs_In.fragPos); // absolute value
