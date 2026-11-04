@@ -13,6 +13,9 @@
       <UniqueIdentifier>{67DA6AB6-F800-4c08-8B7A-83BB121AAD01}</UniqueIdentifier>
       <Extensions>rc;ico;cur;bmp;dlg;rc2;rct;bin;rgs;gif;jpg;jpeg;jpe;resx;tiff;tif;png;wav;mfcribbon-ms</Extensions>
     </Filter>
+    <Filter Include="Header Files\Shaders">
+      <UniqueIdentifier>{f794fa24-d40e-40dd-aeea-f7a78be2fbf8}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="main.cpp">
@@ -88,6 +91,15 @@
     </ClInclude>
     <ClInclude Include="notes.h">
       <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="ShaderLink.h">
+      <Filter>Header Files\Shaders</Filter>
+    </ClInclude>
+    <ClInclude Include="PlanetShader.h">
+      <Filter>Header Files\Shaders</Filter>
+    </ClInclude>
+    <ClInclude Include="SunShader.h">
+      <Filter>Header Files\Shaders</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -173,6 +185,17 @@
       <Filter>Resource Files</Filter>
     </None>
     <None Include="..\res\sunLighting.vert">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="..\res\FBOglowShader.frag" />
+    <None Include="..\res\FBOglowShader.vert" />
+    <None Include="..\res\instanced.vert">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="..\res\object.frag">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="..\res\object.vert">
       <Filter>Resource Files</Filter>
     </None>
   </ItemGroup>

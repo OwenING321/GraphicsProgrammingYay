@@ -2,12 +2,21 @@
 #include "Camera.h"
 #include <iostream>
 #include <string>
+#include <cmath>
 
+static const int MAX_OBJECT_COUNT = 10;
 
 MainGame::MainGame()
 {
 	_gameState = GameState::PLAY;
 	_gameDisplay = new Display(); //new display
+
+
+	//turn below into struct? 
+	mode = 2;
+	objectCount = 10;
+	frameIndex = 0;
+	frameStart = 0;
 }
 
 MainGame::~MainGame()
@@ -30,8 +39,9 @@ void MainGame::gameLoop()
 	{
 		processInput();
 		KeyInput();
+
 		drawGame();
-		
+
 	}
 }
 
@@ -48,9 +58,9 @@ void MainGame::processInput()
 			break;
 
 		case SDL_MOUSEMOTION:
-			float sensitivity = 0.002f;
-			myCamera.RotateY(-evnt.motion.xrel * sensitivity);
-			myCamera.Pitch(evnt.motion.yrel * sensitivity);
+			//float sensitivity = 0.002f;
+			//myCamera.RotateY(-evnt.motion.xrel * sensitivity);
+			//myCamera.Pitch(evnt.motion.yrel * sensitivity);
 			break;
 		}
 	}
@@ -67,9 +77,22 @@ void MainGame::initSystems()
 	initObjects();
 	
 
-	myCamera.initCamera(glm::vec3(0, 5, 0), 70.0f, (float)_gameDisplay->getWidth()/_gameDisplay->getHeight(), 0.01f, 1000.0f);
+	//CACHE SHADERS 
+
+	glCreateBuffers(1, &modelSSBO);
+	glNamedBufferStorage(modelSSBO, MAX_OBJECT_COUNT * sizeof(glm::mat4), nullptr, GL_DYNAMIC_STORAGE_BIT);
+
+	modelLocation = glGetUniformLocation(objectShader->ID(), "model");
+
+	//FOR COURSEWORK ---> myCamera.initCamera(glm::vec3(0, 5, 0), 70.0f, (float)_gameDisplay->getWidth()/_gameDisplay->getHeight(), 0.01f, 1000.0f);
+	/*  LAB ---> */ myCamera.initCamera(glm::vec3(0.0f, 70.0f, -150.0f), 70.0f, (float)_gameDisplay->getWidth() / _gameDisplay->getHeight(), 0.1f, 2000.0f);
+	myCamera.setLook(glm::vec3(0.0f, 0.0f, 0.0f));
+
 	fboCamera.initCamera(glm::vec3(0, 30, 10), 70.0f, (float)_gameDisplay->getWidth() / _gameDisplay->getHeight(), 0.01f, 1000.0f);
 	fboCamera.Pitch(90.0f);
+	LayoutGrid();
+
+	glCreateQueries(GL_TIME_ELAPSED, 2, gpuTimer);    // once
 
 	initCameraData();
 	initLightData();
@@ -161,6 +184,11 @@ void MainGame::initShaders() {
 	FBOglowShader = new Shader();
 	FBOglowShader->init("..\\res\\FBOglowShader.vert", "..\\res\\FBOglowShader.frag");
 
+	objectShader = new Shader();
+	objectShader->init("..\\res\\object.vert", "..\\res\\object.frag");
+
+	instancedShader = new Shader();
+	instancedShader->init("..\\res\\instanced.vert", "..\\res\\object.frag");
 
 	//obj shaders
 	shaders.push_back(ADS);
@@ -169,6 +197,8 @@ void MainGame::initShaders() {
 	shaders.push_back(noiseShader);
 	shaders.push_back(lightShader);
 	shaders.push_back(sunShader);
+	shaders.push_back(objectShader);
+	shaders.push_back(instancedShader);
 
 	//FBO shaders
 	FBOShaders.push_back(FBOShader);
@@ -200,6 +230,16 @@ void MainGame::initObjects() {
 	sun.diffuse = lavaTexture;
 	sun.transform.SetPos(sunPos);
 
+
+	//Lab 8
+
+	thousandBalls.mesh = new Mesh();
+	thousandBalls.mesh->loadModel("..\\res\\ball.obj");
+	thousandBalls.shader = objectShader;
+
+	InstancedObject.mesh = new Mesh();
+	InstancedObject.mesh->loadModel("..\\res\\ball.obj");
+	InstancedObject.shader = instancedShader;
 
 
 	//warp it in a way that if the textures / shaders/ whatever isnt used for an object, delete them. 
@@ -233,6 +273,20 @@ void MainGame::initLightData() {
 
 	frameStart = SDL_GetPerformanceCounter();
 
+}
+
+void MainGame::LayoutGrid() {
+
+	positions.resize(MAX_OBJECT_COUNT);
+	transforms.resize(MAX_OBJECT_COUNT);
+	const int side = (int)ceilf(sqrtf((float)objectCount));
+	for (int i = 0; i < objectCount; i++)
+	{
+		int x = i % side - side / 2;
+		int z = i / side - side / 2;
+		positions[i] = glm::vec3(x * 2.0f, 0.0f, z * 2.0f);
+	}
+		
 }
 void MainGame::linkADS(const GameObject& obj) //LINK SHADERS???
 {
@@ -393,17 +447,29 @@ void MainGame::drawGame()
 {
 	_gameDisplay->clearDisplay(0.0f, 0.0f, 0.0f, 1.0f);
 
+	Uint64 t0 = SDL_GetPerformanceCounter();
+
 	GetCameraData();
 	GetLightData();
 	objTransform();
-	
+
+	updateMsTotal += msSince(t0);
+
+	Uint64 submitStart = SDL_GetPerformanceCounter();
+	glBeginQuery(GL_TIME_ELAPSED, gpuTimer[frameIndex & 1]);
+
+	           // task 1
+	//else           drawInstanced();            // task 2
+
 	fbo.BindFBO();
+
 
 	skybox.draw(&myCamera); //draw skybox
 
 	glViewport(0, _gameDisplay->getHeight() - 600, 200, 200); //FBO screen
 	monkey.shader = geoShader; //overwrites initGameObject
 
+	//FBO DRAWS GO HERE
 	//DrawObjects(monkey, fboCamera); //draw fbo monkey
 	//skybox.draw(&fboCamera); //draw fbo skybox
 	
@@ -412,14 +478,80 @@ void MainGame::drawGame()
 	monkey.shader = lightShader; //overwrites initGameObject
 	DrawObjects(planet, myCamera);
 	DrawObjects(sun, myCamera); //draw monkey
-	
+
+	if (mode == 1) DrawPerObject(thousandBalls);
+	if (mode == 2) DrawInstanced(InstancedObject);
+
 	fbo.UnbindFBO();
 
 	RenderFBO();
-	UpdateCounter();
-	
+
+	glEndQuery(GL_TIME_ELAPSED);
+
+	submitMsTotal += msSince(submitStart);
+
+	if (frameIndex > 0)
+	{
+		GLuint64 ns = 0;
+		glGetQueryObjectui64v(gpuTimer[(frameIndex + 1) & 1], GL_QUERY_RESULT, &ns);
+		gpuMsTotal += ns / 1.0e6;
+	}
+
+
 	_gameDisplay->swapBuffer();
+	frameIndex++;
+	recordFrameTime();
+	
 } 
+
+void MainGame::DrawPerObject(const GameObject& obj) {
+
+	obj.shader->Bind();
+	for (int i = 0; i < objectCount; i++)
+	{
+		glUniformMatrix4fv(modelLocation, 1, GL_FALSE, &transforms[i][0][0]);
+
+		obj.mesh->draw();
+	}
+
+}
+
+void MainGame::DrawInstanced(const GameObject& obj) {
+
+	glNamedBufferSubData(modelSSBO, 0, objectCount * sizeof(glm::mat4), transforms.data());
+	glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 2, modelSSBO);
+	instancedShader->Bind();
+	obj.mesh->drawInstanced(objectCount);
+
+}
+void MainGame::recordFrameTime() {
+
+	Uint64 now = SDL_GetPerformanceCounter();
+	if (frameStart != 0)
+	{
+		double frameMs = (now - frameStart) * 1000.0 / SDL_GetPerformanceFrequency();
+		counter += (float)(frameMs / 1000.0);
+		frameMsTotal += frameMs;
+	}
+	frameStart = now;
+
+	framesTimed++;
+	if (framesTimed == 60)
+	{
+		std::cout << (mode == 1 ? "per-object  " : "instanced  ") << objectCount << " objects"
+			<< "  update " << updateMsTotal / framesTimed << " ms"
+			<< "  submit " << submitMsTotal / framesTimed << " ms"
+			<< "  gpu " << gpuMsTotal / framesTimed << " ms"
+			<< "  frame " << frameMsTotal / framesTimed << " ms" << std::endl;
+		updateMsTotal = submitMsTotal = gpuMsTotal = frameMsTotal = 0.0;
+		framesTimed = 0;
+	}
+
+
+}
+
+
+
 
 bool MainGame::sunMoonCheck() {
 
@@ -453,6 +585,11 @@ void MainGame::objTransform() {
 	sun.transform.SetRot(glm::vec3(0.0, counter * 0.1, 0.0));
 	sun.transform.SetScale(glm::vec3(5.0, 5.0, 5.0));
 
+
+	const glm::vec3 up(0.0f, 1.0f, 0.0f);
+	const glm::vec3 scale(0.6f);
+	for (int i = 0; i < objectCount; i++)
+		transforms[i] = glm::translate(positions[i]) * glm::rotate(counter + i * 0.01f, up) * glm::scale(scale);
 
 }
 
@@ -567,7 +704,7 @@ void MainGame::FineTuneVariables() {
 	rimLightIntensity = glm::clamp(rimLightIntensity, 0.0f, 50.0f);
 	rimThickness = glm::clamp(rimThickness, 0.0f, 50.0f);
 
-	std::cout << " " << sunPos.x << " " << sunPos.y << " " << sunPos.z; 
+
 	
 	sun.transform.SetPos(sunPos);
 }

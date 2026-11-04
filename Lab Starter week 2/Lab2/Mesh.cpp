@@ -86,3 +86,12 @@ void Mesh::draw()
 	glBindVertexArray(0);
 }
 
+
+void Mesh::drawInstanced(unsigned int instanceCount)
+{
+	glBindVertexArray(vao);
+	glDrawElementsInstanced(GL_TRIANGLES, drawCount, GL_UNSIGNED_INT, 0, instanceCount);
+	glBindVertexArray(0);
+
+
+}

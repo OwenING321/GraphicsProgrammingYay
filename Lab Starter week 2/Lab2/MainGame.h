@@ -74,7 +74,10 @@ private:
 	void ChangeFBOShader();
 	void UpdateCounter();
 	void FineTuneVariables();
-
+	void recordFrameTime();
+	void LayoutGrid();
+	void DrawPerObject(const GameObject& obj);
+	void DrawInstanced(const GameObject& obj);
 	bool sunMoonCheck();
 
 	GLuint cameraUBO;
@@ -96,6 +99,9 @@ private:
 	GameObject planet;
 	GameObject otherPlanet;
 	GameObject explodingPlanet;
+
+	GameObject InstancedObject;
+	GameObject thousandBalls;
 
 	Camera myCamera;
 	Camera fboCamera;
@@ -125,8 +131,6 @@ private:
 
 	//FBO
 
-
-	Uint64 frameStart;
 	float counter;
 	int FBOshaderCounter = 0;
 	bool previousTabState = false;
@@ -146,6 +150,34 @@ private:
 	glm::vec3 sunPosXchanger = glm::vec3(1, 0, 0);
 	glm::vec3 sunPosYchanger = glm::vec3(0, 1, 0);
 	glm::vec3 sunPosZchanger = glm::vec3(0, 0, 1);
+
+
+	//LAB 8 
+
+	Shader* objectShader;                  // object.vert + object.frag, task 1
+	Shader* instancedShader;               // instanced.vert + object.frag, task 2
+
+	int mode;                             // 1 = per object, 2 = instanced
+	int objectCount;
+
+	std::vector<glm::vec3> positions;     // one array per field, index = object
+	std::vector<glm::mat4> transforms;    // rebuilt every frame
+
+	GLint modelLocation;                  // task 1
+	GLuint modelSSBO;                     // task 2
+
+	GLuint gpuTimer[2];                   // timing
+	unsigned int frameIndex;
+	Uint64 frameStart;
+	double updateMsTotal, submitMsTotal, gpuMsTotal, frameMsTotal;
+	int framesTimed;
+
+
+	static double msSince(Uint64 then) {
+
+		return (SDL_GetPerformanceCounter() - then) * 1000.0 / SDL_GetPerformanceFrequency();
+	}
+
 };
 
 

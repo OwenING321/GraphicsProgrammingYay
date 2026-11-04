@@ -93,9 +93,12 @@
     <ClInclude Include="Mesh.h" />
     <ClInclude Include="notes.h" />
     <ClInclude Include="obj_loader.h" />
+    <ClInclude Include="PlanetShader.h" />
     <ClInclude Include="Shader.h" />
+    <ClInclude Include="ShaderLink.h" />
     <ClInclude Include="SkyBox.h" />
     <ClInclude Include="stb_image.h" />
+    <ClInclude Include="SunShader.h" />
     <ClInclude Include="Texture.h" />
     <ClInclude Include="transform.h" />
   </ItemGroup>
@@ -113,11 +116,14 @@
     <None Include="..\res\fogShader.frag" />
     <None Include="..\res\fogShader.vert" />
     <None Include="..\res\GreyScalingShader.frag" />
+    <None Include="..\res\instanced.vert" />
     <None Include="..\res\InversionShader.frag" />
     <None Include="..\res\lighting.frag" />
     <None Include="..\res\lighting.vert" />
     <None Include="..\res\noiseShader.frag" />
     <None Include="..\res\noiseShader.vert" />
+    <None Include="..\res\object.frag" />
+    <None Include="..\res\object.vert" />
     <None Include="..\res\shader.frag" />
     <None Include="..\res\shader.vert" />
     <None Include="..\res\shaderGeoText.frag" />
