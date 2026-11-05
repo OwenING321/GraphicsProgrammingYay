@@ -18,7 +18,6 @@ public:
 	Mesh* mesh;
 	Shader* shader;
 	Transform transform;
-
 	Texture* diffuse;
 	Texture* normalMap;
 

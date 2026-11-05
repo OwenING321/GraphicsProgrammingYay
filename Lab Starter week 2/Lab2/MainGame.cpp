@@ -58,9 +58,9 @@ void MainGame::processInput()
 			break;
 
 		case SDL_MOUSEMOTION:
-			//float sensitivity = 0.002f;
-			//myCamera.RotateY(-evnt.motion.xrel * sensitivity);
-			//myCamera.Pitch(evnt.motion.yrel * sensitivity);
+			float sensitivity = 0.002f;
+			myCamera.RotateY(-evnt.motion.xrel * sensitivity);
+			myCamera.Pitch(evnt.motion.yrel * sensitivity);
 			break;
 		}
 	}
@@ -86,9 +86,9 @@ void MainGame::initSystems()
 	
 	planetShader.LinkUniforms();
 
-	//FOR COURSEWORK ---> myCamera.initCamera(glm::vec3(0, 5, 0), 70.0f, (float)_gameDisplay->getWidth()/_gameDisplay->getHeight(), 0.01f, 1000.0f);
-	/*  LAB ---> */ myCamera.initCamera(glm::vec3(0.0f, 70.0f, -150.0f), 70.0f, (float)_gameDisplay->getWidth() / _gameDisplay->getHeight(), 0.1f, 2000.0f);
-	myCamera.setLook(glm::vec3(0.0f, 0.0f, 0.0f));
+	/* FOR COURSEWORK --->*/  myCamera.initCamera(glm::vec3(0, 5, 0), 70.0f, (float)_gameDisplay->getWidth()/_gameDisplay->getHeight(), 0.01f, 1000.0f);
+	/*  LAB --->  myCamera.initCamera(glm::vec3(0.0f, 70.0f, -150.0f), 70.0f, (float)_gameDisplay->getWidth() / _gameDisplay->getHeight(), 0.1f, 2000.0f);*/
+	//myCamera.setLook(glm::vec3(0.0f, 0.0f, 0.0f));
 
 	fboCamera.initCamera(glm::vec3(0, 30, 10), 70.0f, (float)_gameDisplay->getWidth() / _gameDisplay->getHeight(), 0.01f, 1000.0f);
 	fboCamera.Pitch(90.0f);
@@ -192,6 +192,8 @@ void MainGame::initShaders() {
 	instancedShader = new Shader();
 	instancedShader->init("..\\res\\instanced.vert", "..\\res\\object.frag");
 
+	planetShader.init("..\\res\\noiseShader.vert","..\\res\\noiseShader.frag");
+
 	//obj shaders
 	shaders.push_back(ADS);
 	shaders.push_back(geoShader);
@@ -222,7 +224,7 @@ void MainGame::initObjects() {
 	//Planet
 	planet.mesh = new Mesh();
 	planet.mesh->loadModel("..\\res\\ball.obj");
-	planet.shader = noiseShader;
+	planet.shader = &planetShader;
 	planet.diffuse = lavaTexture;
 	
 	//Sun
@@ -330,16 +332,19 @@ void MainGame::linkEMapping(const GameObject& obj) {
 void MainGame::linkNoise(const GameObject& obj) {
 
 	
+	glm::mat4 modelMatrix = obj.transform.GetModel();
 
 	planetData.sunPosition = *sun.transform.GetPos();
 	planetData.planetColor = glm::vec3(1.00, 0.75f, 0.30f);
+	planetData.model = modelMatrix;
+	planetData.camPos = myCamera.getPos();	
 	planetData.rimLightIntensity = 8.4;
 	planetData.rimThickness = 7.0;
-	planetData.time = counter / 10;
+	planetData.time = counter / 10.0f;
 	planetData.fogDensity = 1.3f;
 	planetData.fogColor = glm::vec3(0.2f, 0.0f, 0.4f);
 	planetData.maxDist = 85.0f;
-	planetData.minDist = 00.0f;
+	planetData.minDist = 0.0f;
 
 	planetShader.GetShaderData(planetData);
 	
@@ -415,6 +420,7 @@ void MainGame::linkLighting(const GameObject& obj)
 
 void MainGame::DrawObjects(const GameObject& obj, const Camera& camera) {
 
+	obj.shader->Bind();
 	
 
 	if (obj.shader != lightShader) {
@@ -436,7 +442,8 @@ void MainGame::DrawObjects(const GameObject& obj, const Camera& camera) {
 	
 	}
 
-	if (obj.shader == noiseShader) {
+	if (obj.shader == &planetShader) {
+
 		linkNoise(obj);
 		
 	}
@@ -459,7 +466,8 @@ void MainGame::DrawObjects(const GameObject& obj, const Camera& camera) {
 			obj.normalMap->Bind(1);
 		}
 	}
-	obj.shader->Bind();
+	
+	
 	obj.mesh->draw();
 }
 
@@ -499,8 +507,8 @@ void MainGame::drawGame()
 	DrawObjects(planet, myCamera);
 	DrawObjects(sun, myCamera); //draw monkey
 
-	if (mode == 1) DrawPerObject(thousandBalls);
-	if (mode == 2) DrawInstanced(InstancedObject);
+	//if (mode == 1) DrawPerObject(thousandBalls);
+	//if (mode == 2) DrawInstanced(InstancedObject);
 
 	fbo.UnbindFBO();
 
@@ -558,12 +566,12 @@ void MainGame::recordFrameTime() {
 	framesTimed++;
 	if (framesTimed == 60)
 	{
-		std::cout << (mode == 1 ? "per-object  " : "instanced  ") << objectCount << " objects"
-			<< "  update " << updateMsTotal / framesTimed << " ms"
-			<< "  submit " << submitMsTotal / framesTimed << " ms"
-			<< "  gpu " << gpuMsTotal / framesTimed << " ms"
-			<< "  frame " << frameMsTotal / framesTimed << " ms" << std::endl;
-		updateMsTotal = submitMsTotal = gpuMsTotal = frameMsTotal = 0.0;
+		//std::cout << (mode == 1 ? "per-object  " : "instanced  ") << objectCount << " objects"
+		//	<< "  update " << updateMsTotal / framesTimed << " ms"
+		//	<< "  submit " << submitMsTotal / framesTimed << " ms"
+		//	<< "  gpu " << gpuMsTotal / framesTimed << " ms"
+		//	<< "  frame " << frameMsTotal / framesTimed << " ms" << std::endl;
+		//updateMsTotal = submitMsTotal = gpuMsTotal = frameMsTotal = 0.0;
 		framesTimed = 0;
 	}
 

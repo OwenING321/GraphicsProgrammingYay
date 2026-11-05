@@ -9,7 +9,9 @@
 struct PlanetShaderData {
 
 	glm::vec3 sunPosition;
+	glm::vec3 camPos;
 	glm::vec3 planetColor;
+	glm::mat4 model;
 	float rimLightIntensity;
 	float rimThickness;
 	float time;
@@ -32,9 +34,10 @@ public:
 		
 		GLint modelLoc;
 		GLint sunPosLoc;
+		GLint camPosLoc;
 
-		GLuint planetColor;
-		GLuint rimLightIntensityLoc;
+		GLint planetColorLoc;
+		GLint rimLightIntensityLoc;
 		GLint rimThicknessLoc;
 
 		GLint fogDensityLoc;
@@ -44,6 +47,8 @@ public:
 		GLint minDistLoc;
 
 		GLint timeLoc;
+		GLint lavaTextureLoc;
+		GLint noiseTextureLoc;
 
 	};
 
@@ -52,9 +57,7 @@ public:
 
 private:
 
-	
 	UniformData uniforms;
 
-	
 
 };
