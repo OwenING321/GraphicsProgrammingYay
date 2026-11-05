@@ -1,10 +1,10 @@
 #pragma once
 
-#include "Mesh.h"
-#include "Shader.h"
-#include "Texture.h"
+#include "transform.h"
 
-
+class Mesh;
+class Shader;
+class Texture;
 
 enum class ShaderType {
 	ADS, GEO, EMAP

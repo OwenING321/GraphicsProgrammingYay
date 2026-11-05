@@ -11,7 +11,7 @@
 #include "GameObject.h"
 #include "FBO.h"
 #include "MACROS.h"
-
+#include "PlanetShader.h"
 enum class GameState{PLAY, EXIT};
 
 struct CameraData
@@ -21,6 +21,7 @@ struct CameraData
 	glm::vec3 pos; //offset 128
 	float pad; //offset 140
 };
+
 
 static_assert(sizeof(CameraData) == 144, "camera does not match std140");
 
@@ -125,6 +126,9 @@ private:
 	Shader* noiseShader;
 	Shader* sunShader;
 	Shader* FBOglowShader;
+	
+	PlanetShader planetShader;
+	PlanetShaderData planetData;
 
 	Transform transform;
 
@@ -135,10 +139,7 @@ private:
 	int FBOshaderCounter = 0;
 	bool previousTabState = false;
 
-	//space
 
-	float rimLightIntensity = 8.4;
-	float rimThickness = 7.0;
 
 	glm::vec3 sunPos =
 	{

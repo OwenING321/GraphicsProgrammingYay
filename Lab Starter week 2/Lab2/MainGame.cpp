@@ -83,6 +83,8 @@ void MainGame::initSystems()
 	glNamedBufferStorage(modelSSBO, MAX_OBJECT_COUNT * sizeof(glm::mat4), nullptr, GL_DYNAMIC_STORAGE_BIT);
 
 	modelLocation = glGetUniformLocation(objectShader->ID(), "model");
+	
+	planetShader.LinkUniforms();
 
 	//FOR COURSEWORK ---> myCamera.initCamera(glm::vec3(0, 5, 0), 70.0f, (float)_gameDisplay->getWidth()/_gameDisplay->getHeight(), 0.01f, 1000.0f);
 	/*  LAB ---> */ myCamera.initCamera(glm::vec3(0.0f, 70.0f, -150.0f), 70.0f, (float)_gameDisplay->getWidth() / _gameDisplay->getHeight(), 0.1f, 2000.0f);
@@ -199,6 +201,7 @@ void MainGame::initShaders() {
 	shaders.push_back(sunShader);
 	shaders.push_back(objectShader);
 	shaders.push_back(instancedShader);
+	
 
 	//FBO shaders
 	FBOShaders.push_back(FBOShader);
@@ -326,14 +329,30 @@ void MainGame::linkEMapping(const GameObject& obj) {
 
 void MainGame::linkNoise(const GameObject& obj) {
 
-	glm::vec3 sunPos = *sun.transform.GetPos();
+	
+
+	planetData.sunPosition = *sun.transform.GetPos();
+	planetData.planetColor = glm::vec3(1.00, 0.75f, 0.30f);
+	planetData.rimLightIntensity = 8.4;
+	planetData.rimThickness = 7.0;
+	planetData.time = counter / 10;
+	planetData.fogDensity = 1.3f;
+	planetData.fogColor = glm::vec3(0.2f, 0.0f, 0.4f);
+	planetData.maxDist = 85.0f;
+	planetData.minDist = 00.0f;
+
+	planetShader.GetShaderData(planetData);
+	
+
+
+	/*glm::vec3 sunPos = *sun.transform.GetPos();
 	glm::vec3 planetColor = glm::vec3(1.00, 0.75f, 0.30f);
 
 	obj.shader->setVec3("sunPos", sunPos);
 	obj.shader->setVec3("planetColor", planetColor);
 	obj.shader->setVec3("camPos", myCamera.getPos());
-	obj.shader->setFloat("rimLightIntensity", rimLightIntensity);
-	obj.shader->setFloat("rimThickness", rimThickness);
+	obj.shader->setFloat("rimLightIntensity", planetData.rimLightIntensity);
+	obj.shader->setFloat("rimThickness", planetData.rimThickness);
 	obj.shader->setFloat("time", counter / 10);
 	obj.shader->setFloat("fogDensity", 1.3f);
 	obj.shader->setVec3("fogColor", glm::vec3(0.2f, 0.0f, 0.4f));
@@ -348,7 +367,7 @@ void MainGame::linkNoise(const GameObject& obj) {
 	lavaTexture->Bind(0); //overwrites initGameObject
 	noiseTexture->Bind(1); //overwrites initGameObject
 	
-
+	*/
 }
 
 
@@ -396,7 +415,7 @@ void MainGame::linkLighting(const GameObject& obj)
 
 void MainGame::DrawObjects(const GameObject& obj, const Camera& camera) {
 
-	obj.shader->Bind();
+	
 
 	if (obj.shader != lightShader) {
 		obj.shader->Update(obj.transform, camera);
@@ -440,6 +459,7 @@ void MainGame::DrawObjects(const GameObject& obj, const Camera& camera) {
 			obj.normalMap->Bind(1);
 		}
 	}
+	obj.shader->Bind();
 	obj.mesh->draw();
 }
 
@@ -693,16 +713,16 @@ void MainGame::FineTuneVariables() {
 
 	if (state[SDL_SCANCODE_A])  sunPos += sunPosZchanger; //left
 	
-	if (state[SDL_SCANCODE_UP]) rimLightIntensity += 0.05f;
+	if (state[SDL_SCANCODE_UP]) planetData.rimLightIntensity += 0.05f;
 
-	if (state[SDL_SCANCODE_DOWN]) rimLightIntensity -= 0.05f;
+	if (state[SDL_SCANCODE_DOWN]) planetData.rimLightIntensity -= 0.05f;
 
-	if (state[SDL_SCANCODE_LEFT]) rimThickness += 0.05f;
+	if (state[SDL_SCANCODE_LEFT]) planetData.rimThickness += 0.05f;
 
-	if (state[SDL_SCANCODE_RIGHT]) rimThickness -= 0.05f;
+	if (state[SDL_SCANCODE_RIGHT]) planetData.rimThickness -= 0.05f;
 
-	rimLightIntensity = glm::clamp(rimLightIntensity, 0.0f, 50.0f);
-	rimThickness = glm::clamp(rimThickness, 0.0f, 50.0f);
+	planetData.rimLightIntensity = glm::clamp(planetData.rimLightIntensity, 0.0f, 50.0f);
+	planetData.rimThickness = glm::clamp(planetData.rimThickness, 0.0f, 50.0f);
 
 
 	

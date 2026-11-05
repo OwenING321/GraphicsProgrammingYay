@@ -76,6 +76,19 @@ GLuint Shader::CreateShader(const std::string& text, unsigned int type)
 	return shader;
 }
 
+const GLint Shader::GetUniformLocation(const std::string& name) { //look up stored in cache so multiple look ups are computationally less expensive
+
+	auto found = uniformCache.find(name);
+
+	if (found != uniformCache.end()) {
+		return found->second;
+	}
+	GLint location = glGetUniformLocation(shaderID, name.c_str());
+
+	uniformCache[name] = location;
+	return location;
+}
+
 std::string Shader::LoadShader(const std::string& fileName)
 {
 	std::ifstream file;
