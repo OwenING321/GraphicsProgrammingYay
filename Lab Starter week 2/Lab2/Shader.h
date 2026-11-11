@@ -15,7 +15,7 @@ public:
 	
 	void Bind(); //Set gpu to use our shaders
 	void Update(const Transform& transform, const Camera& camera);
-	void init(const std::string& vertFile, const std::string& fragFile, const std::string& geoFile = ""); //optional geoFile
+	void init(const std::string& vertFile, const std::string& fragFile, const std::string& geoFile = ""); //optional geo/comp file
 
 	std::string Shader::LoadShader(const std::string& fileName);
 	void Shader::CheckShaderError(GLuint shader, GLuint flag, bool isProgram, const std::string& errorMessage);
@@ -24,6 +24,7 @@ public:
 	const GLint Shader::GetUniformLocation(const std::string& name);
 
 	virtual void LinkUniforms() {};
+	void initCompute(const std::string& compFile);
 
 	GLuint ID() { return shaderID; }
 
@@ -57,11 +58,11 @@ public:
 	{
 		glUniform1f(GetUniformLocation(name), value);
 
-		//if ((glGetUniformLocation(shaderID, name.c_str()) == -1))
-		//{
-		//	std::cerr << "Unable to load shader: " << name.c_str() << std::endl;
-		//	__debugbreak();
-		//}
+		if ((glGetUniformLocation(shaderID, name.c_str()) == -1))
+		{
+			std::cerr << "Unable to load shader: " << name.c_str() << std::endl;
+			//__debugbreak();
+		}
 	}
 	// ------------------------------------------------------------------------
 	void setVec2(const std::string& name, const glm::vec2& value) 

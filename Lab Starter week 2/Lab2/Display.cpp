@@ -73,7 +73,7 @@ void Display::initDisplay()
 	glEnable(GL_DEPTH_TEST); //enable z-buffering 
 	glEnable(GL_CULL_FACE); //dont draw faces that are not pointing at the camera
 
-	//SDL_GL_SetSwapInterval(0); //turn v-sync off
+	SDL_GL_SetSwapInterval(0); //turn v-sync off
 
 	glClearColor(0.0f, 1.0f, 1.0f, 1.0f);
 }

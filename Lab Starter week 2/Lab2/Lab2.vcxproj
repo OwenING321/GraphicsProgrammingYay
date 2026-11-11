@@ -120,6 +120,7 @@
     <None Include="..\res\InversionShader.frag" />
     <None Include="..\res\lighting.frag" />
     <None Include="..\res\lighting.vert" />
+    <None Include="..\res\move.comp" />
     <None Include="..\res\noiseShader.frag" />
     <None Include="..\res\noiseShader.vert" />
     <None Include="..\res\object.frag" />

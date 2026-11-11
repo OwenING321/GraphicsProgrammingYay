@@ -2,14 +2,33 @@
 
 Shader::Shader()
 {
+	shaderID = 0;
+
+	for (unsigned int i	= 0; i < NUM_SHADERS; i++)
+	{
+		shaders[i] = 0;
+	}
 }
 
+Shader::~Shader() {
+
+	for (unsigned int i = 0; i < NUM_SHADERS; i++)
+	{
+		if (shaders[i] == 0) continue;
+
+		glDetachShader(shaderID, shaders[i]); //detach shader from program
+		glDeleteShader(shaders[i]); //delete the sahders
+	}
+	glDeleteProgram(shaderID); // delete the program
+
+}
 
 void Shader::init(const std::string& vertFile, const std::string& fragFile, const std::string& geoFile) 
 {
 	shaderID = glCreateProgram(); // create shader program (openGL saves as ref number)
 	GLuint vertexShader = CreateShader(LoadShader(vertFile), GL_VERTEX_SHADER); // create vertex shader
 	GLuint fragShader = CreateShader(LoadShader(fragFile), GL_FRAGMENT_SHADER); // create fragment shader
+	
 
 	glAttachShader(shaderID, vertexShader);
 
@@ -34,15 +53,20 @@ void Shader::init(const std::string& vertFile, const std::string& fragFile, cons
 	uniforms[TRANSFORM_U] = glGetUniformLocation(shaderID, "transform"); // associate with the location of uniform variable within a program
 }
 
-Shader::~Shader()
+void Shader::initCompute(const std::string& compFile)
 {
-	for (unsigned int i = 0; i < NUM_SHADERS; i++)
-	{
-		glDetachShader(shaderID, shaders[i]); //detach shader from program
-		glDeleteShader(shaders[i]); //delete the sahders
-	}
-	glDeleteProgram(shaderID); // delete the program
+	shaderID = glCreateProgram(); // create shader program
+	GLuint computeShader = CreateShader(LoadShader(compFile), GL_COMPUTE_SHADER); // create compute shader
+	glAttachShader(shaderID, computeShader);
+
+	glLinkProgram(shaderID); //create executables that will run on the GPU shaders
+	CheckShaderError(shaderID, GL_LINK_STATUS, true, "Error: Shader program linking failed"); // cheack for error
+
+	glValidateProgram(shaderID); //check the entire program is valid
+	CheckShaderError(shaderID, GL_VALIDATE_STATUS, true, "Error: Shader program not valid");
 }
+
+
 
 void Shader::Bind()
 {

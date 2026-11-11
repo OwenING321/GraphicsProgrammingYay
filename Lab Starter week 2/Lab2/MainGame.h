@@ -36,6 +36,11 @@ struct Light
 };
 static_assert(sizeof(Light) == 32, "light does not match std430");
 
+enum class DrawMode
+{
+	CPU_UPDATE = 1,    // the Week 8 baseline: the CPU builds the matrices, SubData uploads them
+	COMPUTE_MOVE = 2   // task 1: a compute shader moves the objects and builds their matrices. The 
+};
 
 class MainGame
 {
@@ -80,6 +85,14 @@ private:
 	void DrawPerObject(const GameObject& obj);
 	void DrawInstanced(const GameObject& obj);
 	bool sunMoonCheck();
+	void UpdateCameraBuffer();
+	void BeginTimer(GLuint* queries);
+	void EndTimer();
+	void initGPUBuffers();
+	double ReadTimer(GLuint* queries);
+	void UploadTransforms();
+	void DispatchMove();
+	//void UpdateTransforms();
 
 	GLuint cameraUBO;
 	GLuint lightSSBO;
@@ -153,24 +166,34 @@ private:
 	glm::vec3 sunPosZchanger = glm::vec3(0, 0, 1);
 
 
-	//LAB 8 
+	//LAB 8 / 9 
 
 	Shader* objectShader;                  // object.vert + object.frag, task 1
 	Shader* instancedShader;               // instanced.vert + object.frag, task 2
-
-	int mode;                             // 1 = per object, 2 = instanced
+	Shader* moveShader;              // 1 = per object, 2 = instanced
 	int objectCount;
 
-	std::vector<glm::vec3> positions;     // one array per field, index = object
+	std::vector<glm::vec4> positions;     // one array per field, index = object
+	std::vector<glm::vec4> velocities;     
 	std::vector<glm::mat4> transforms;    // rebuilt every frame
+
+	GLuint positionSSBO; // binding 3
+	GLuint velocitySSBO; // binding 4
+	GLint moveTimeLoc, moveDtLoc, moveCountLoc, moveHalfSideLoc, moveBoxHeightLoc;   // moveShader uniforms - looked up once
+	float deltaSeconds;
 
 	GLint modelLocation;                  // task 1
 	GLuint modelSSBO;                     // task 2
 
-	GLuint gpuTimer[2];                   // timing
+	GLuint drawTimer[2];
+	GLuint computeTimer[2];
+
+	DrawMode mode;
 	unsigned int frameIndex;
 	Uint64 frameStart;
-	double updateMsTotal, submitMsTotal, gpuMsTotal, frameMsTotal;
+	double updateMsTotal, submitMsTotal, frameMsTotal;
+
+	double computeMsTotal, drawMsTotal;  
 	int framesTimed;
 
 
