@@ -12,6 +12,8 @@
 #include "FBO.h"
 #include "MACROS.h"
 #include "PlanetShader.h"
+#include "BloomShader.h"
+
 enum class GameState{PLAY, EXIT};
 
 struct CameraData
@@ -38,8 +40,10 @@ static_assert(sizeof(Light) == 32, "light does not match std430");
 
 enum class DrawMode
 {
-	CPU_UPDATE = 1,    // the Week 8 baseline: the CPU builds the matrices, SubData uploads them
-	COMPUTE_MOVE = 2   // task 1: a compute shader moves the objects and builds their matrices. The 
+	CPU_UPDATE = 1,    
+	COMPUTE_MOVE = 2, 
+	COMPUTE_BLOOM = 3
+
 };
 
 class MainGame
@@ -92,6 +96,10 @@ private:
 	double ReadTimer(GLuint* queries);
 	void UploadTransforms();
 	void DispatchMove();
+	void DispatchBloom();
+	
+	void setBloomParameters();
+
 	//void UpdateTransforms();
 
 	GLuint cameraUBO;
@@ -139,7 +147,10 @@ private:
 	Shader* noiseShader;
 	Shader* sunShader;
 	Shader* FBOglowShader;
-	
+
+	BloomShader bloomComputeShader;
+	BloomShaderData bloomData;
+
 	PlanetShader planetShader;
 	PlanetShaderData planetData;
 

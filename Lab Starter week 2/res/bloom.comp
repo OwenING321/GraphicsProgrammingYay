@@ -1,0 +1,61 @@
+#version 450
+
+// Task 1: move each object, bounce it off the box, then write its matrix.
+// Positions at 3 and velocities at 4 are read and written. Matrices at 2.
+
+layout(local_size_x = 16, local_size_y = 16) in; // LOCAL_SIZE in MainGame.cpp
+
+// vec4 not vec3: std430 pads a vec3 array to 16 bytes a row
+layout(rgba16f, binding = 0) readonly uniform image2D inputImage;
+layout(rgba16f, binding = 1) writeonly uniform image2D outputImage;
+
+uniform float threshold;
+uniform float blurRadius;
+uniform float bloomStrength;
+
+void calculateThreshold(inout vec4 color, float threshold) {
+  float brightness =
+      dot(color.rgb,
+          vec3(0.2126, 0.7152, 0.0722)); // Calculate perceived brightness
+
+  if (brightness > threshold) {
+    color.rgb *= bloomStrength; // Apply bloom strength
+  } else {
+    color.rgb = vec3(0.0); // Set to black if below threshold
+  }
+}
+
+void main() {
+
+  uvec2 pixel = gl_GlobalInvocationID.xy; // get each pixel
+
+  ivec2 size = imageSize(inputImage);
+
+  if (pixel.x >= size.x ||
+      pixel.y >= size.y) // the last workgroup runs past the end
+    return;
+
+  vec4 color = imageLoad(inputImage,
+                         ivec2(pixel)); // get pixel color from screen texture
+
+  calculateThreshold(color, threshold); // apply thresholding
+
+  vec4 total = vec4(0.0);
+  int count = 0;
+
+  for (int x = -4; x <= 4; x++) {
+    for (int y = -4; y <= 4; y++) {
+      ivec2 samplePos = ivec2(pixel) + ivec2(x, y);
+
+      samplePos = clamp(samplePos, ivec2(0), size - 1);
+
+      total += imageLoad(inputImage, samplePos);
+
+      count++;
+    }
+  }
+
+  color = total / float(count);
+
+  imageStore(outputImage, ivec2(pixel), vec4(1, 0, 0, 1));
+}

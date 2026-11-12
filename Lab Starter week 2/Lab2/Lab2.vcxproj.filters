@@ -54,6 +54,9 @@
     <ClCompile Include="PlanetShader.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="BloomShader.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="MainGame.h">
@@ -99,6 +102,9 @@
       <Filter>Header Files\Shaders</Filter>
     </ClInclude>
     <ClInclude Include="SunShader.h">
+      <Filter>Header Files\Shaders</Filter>
+    </ClInclude>
+    <ClInclude Include="BloomShader.h">
       <Filter>Header Files\Shaders</Filter>
     </ClInclude>
   </ItemGroup>
@@ -200,6 +206,9 @@
     </None>
     <None Include="..\res\move.comp">
       <Filter>Resource Files</Filter>
+    </None>
+    <None Include="..\res\bloom.comp">
+      <Filter>Header Files</Filter>
     </None>
   </ItemGroup>
   <ItemGroup>

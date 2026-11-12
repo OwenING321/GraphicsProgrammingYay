@@ -42,9 +42,10 @@ MainGame::~MainGame()
 	delete FBOShader;
 	delete eMapShader;
 	delete moveShader;
-	delete &modelSSBO;
-	delete &positionSSBO;
-	delete &velocitySSBO;
+
+	glDeleteBuffers(1, &modelSSBO);
+	glDeleteBuffers(1, &positionSSBO);
+	glDeleteBuffers(1, &velocitySSBO);
 
 	glDeleteQueries(2, computeTimer);
 	glDeleteQueries(2, drawTimer);
@@ -89,7 +90,7 @@ void MainGame::processInput()
 			break;
 
 		case SDL_KEYDOWN:
-			if (evnt.key.keysym.sym >= SDLK_1 && evnt.key.keysym.sym <= SDLK_2)
+			if (evnt.key.keysym.sym >= SDLK_1 && evnt.key.keysym.sym <= SDLK_2 && evnt.key.keysym.sym <= SDLK_3)
 			{
 				mode = (DrawMode)(evnt.key.keysym.sym - SDLK_1 + 1);
 				LayoutGrid();
@@ -114,8 +115,8 @@ void MainGame::initSystems()
 	initGPUBuffers();
 	
 
-	/* FOR COURSEWORK ---> myCamera.initCamera(glm::vec3(0, 5, 0), 70.0f, (float)_gameDisplay->getWidth()/_gameDisplay->getHeight(), 0.01f, 1000.0f);*/ 
-	/*  LAB --->  */myCamera.initCamera(glm::vec3(0.0f, 10.0f, 00.0f), 70.0f, (float)_gameDisplay->getWidth() / _gameDisplay->getHeight(), 0.01f, 1000.0f);
+	/* FOR COURSEWORK ---> */myCamera.initCamera(glm::vec3(0, 5, 0), 70.0f, (float)_gameDisplay->getWidth()/_gameDisplay->getHeight(), 0.01f, 1000.0f);
+	/*  LAB --->  myCamera.initCamera(glm::vec3(0.0f, 10.0f, 00.0f), 70.0f, (float)_gameDisplay->getWidth() / _gameDisplay->getHeight(), 0.01f, 1000.0f);*/
 	//myCamera.setLook(glm::vec3(0.0f, 0.0f, 0.0f));
 
 	fboCamera.initCamera(glm::vec3(0, 30, 10), 70.0f, (float)_gameDisplay->getWidth() / _gameDisplay->getHeight(), 0.01f, 1000.0f);
@@ -147,7 +148,6 @@ void MainGame::initGPUBuffers()
 	//Cache uniforms
 
 	
-
 	modelLocation = glGetUniformLocation(objectShader->ID(), "model");
 
 	moveTimeLoc = glGetUniformLocation(moveShader->ID(), "time");
@@ -169,6 +169,10 @@ void MainGame::initGPUBuffers()
 
 	planetShader.LinkUniforms();
 
+	setBloomParameters();
+
+	bloomComputeShader.LinkUniforms();
+	
 }
 
 
@@ -264,6 +268,8 @@ void MainGame::initShaders() {
 	moveShader->initCompute("..\\res\\move.comp");
 
 	planetShader.init("..\\res\\noiseShader.vert","..\\res\\noiseShader.frag");
+	bloomComputeShader.initCompute("..\\res\\bloom.comp");
+
 
 	//obj shaders
 	shaders.push_back(ADS);
@@ -450,6 +456,16 @@ void MainGame::linkNoise(const GameObject& obj) {
 
 }
 
+void MainGame::setBloomParameters() {
+
+
+	bloomData.blurRadius = 10.0f;
+	bloomData.bloomStrength = 10.0f;
+	bloomData.threshold = 0.8f;
+
+	bloomComputeShader.GetShaderData(bloomData);
+}
+
 
 void MainGame::linkSun(const GameObject& obj) {
 
@@ -522,6 +538,7 @@ void MainGame::DrawObjects(const GameObject& obj, const Camera& camera) {
 		
 	}
 
+
 	if (obj.shader == lightShader) {
 		linkLighting(obj);
 	}
@@ -553,18 +570,20 @@ void MainGame::drawGame()
 
 	GetCameraData();
 	GetLightData();
-	//objTransform();
+	objTransform();
 
 	BeginTimer(computeTimer);
 
 	switch (mode) {
 
-	case DrawMode::CPU_UPDATE: objTransform();  break;
-	case DrawMode::COMPUTE_MOVE: DispatchMove(); break;
+	//case DrawMode::CPU_UPDATE: objTransform();  break;
+//	case DrawMode::COMPUTE_MOVE: DispatchMove(); break;
+//	case DrawMode::COMPUTE_BLOOM: DispatchBloom(); break;
 		
 	}
 
-	//BloomComputeShader(); //Bloom compute shader (DispatchMove equivilant)
+	DispatchBloom();
+
 	EndTimer();
 
 	updateMsTotal += msSince(t0);
@@ -595,11 +614,12 @@ void MainGame::drawGame()
 
 	RenderFBO();
 
+
 	Uint64 t1 = SDL_GetPerformanceCounter();
 	if (mode == DrawMode::CPU_UPDATE)
 		UploadTransforms();
 	
-	DrawInstanced(thousandBalls);
+	DrawInstanced(sun);
 	submitMsTotal += msSince(t1);
 	EndTimer();
 
@@ -686,29 +706,26 @@ bool MainGame::sunMoonCheck() {
 }
 void MainGame::objTransform() {
 
-//   KEY: changing X value brings object Away(+)/towards(-) based on current camera position
-//   KEY: changing Y value moves object up(+)/down(-)
-//   KEY: changing Z vaule moves object left(+)/right(-)based on current camera position
+	//   KEY: changing X value brings object Away(+)/towards(-) based on current camera position
+	//   KEY: changing Y value moves object up(+)/down(-)
+	//   KEY: changing Z value moves object left(+)/right(-)based on current camera position
 
-	//monkey.transform.SetPos(glm::vec3(0.0, 0.0, 0.0));
-	//monkey.transform.SetRot(glm::vec3(0.0, counter * 1, 0.0));
-	//monkey.transform.SetScale(glm::vec3(10.0, 10.0, 10.0));
 
 	
 	planet.transform.SetPos(glm::vec3(-50.0, 10.0, -10.0));
 	planet.transform.SetRot(glm::vec3(0.0, counter * 0.1, 0.0));
 	planet.transform.SetScale(glm::vec3(10.0, 10.0, 10.0));
 
-	//sun.transform.SetPos(glm::vec3(-30.0, 20, -15));
-	//sun.transform.SetPos(glm::vec3((-75 + counter / 1.5), (-10.0 + counter / 2), -10.0 + counter * 2)); //90, 20, 0
 	sun.transform.SetRot(glm::vec3(0.0, counter * 0.1, 0.0));
 	sun.transform.SetScale(glm::vec3(5.0, 5.0, 5.0));
 
 
 	const glm::vec3 up(0.0f, 1.0f, 0.0f);
 	const glm::vec3 scale(0.6f);
-	for (int i = 0; i < objectCount; i++)
-		transforms[i] = glm::translate(glm::vec3(positions[i])) * glm::rotate(counter + i * 0.01f, up) * glm::scale(scale);
+
+	//CPU update of transforms for instanced rendering
+	//for (int i = 0; i < objectCount; i++)
+	//	transforms[i] = glm::translate(glm::vec3(positions[i])) * glm::rotate(counter + i * 0.01f, up) * glm::scale(scale);
 
 }
 
@@ -738,6 +755,24 @@ void MainGame::DispatchMove() //GPU compute shader to move objects
 	glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT);
 }
 
+void MainGame::DispatchBloom()//GPU compute shader to move objects
+{
+	
+	bloomComputeShader.Bind();
+	setBloomParameters();
+
+	glBindImageTexture(0, fbo.bloomBO, 0, GL_FALSE, 0, GL_READ_ONLY, GL_RGBA16F); // read scene texture
+
+	glBindImageTexture(1, fbo.bloomBO, 0, GL_FALSE, 0, GL_READ_WRITE, GL_RGBA16F); //write scene w/ bloom
+
+
+	const GLuint groupsX = (_gameDisplay->getWidth() + 15) / 16;
+	const GLuint groupsY = (_gameDisplay->getHeight() + 15) / 16;
+
+	glDispatchCompute(groupsX, groupsY, 1); // The draw reads what the dispatch wrote. Without this it may read old data.
+	glMemoryBarrier(GL_TEXTURE_FETCH_BARRIER_BIT);
+}
+
 void MainGame::RenderFBO() {
 
 	glDisable(GL_DEPTH_TEST);
@@ -748,7 +783,8 @@ void MainGame::RenderFBO() {
 	FBOShaders[FBOshaderCounter]->setFloat("time", counter); //Linked screen shake 
 
 	glBindVertexArray(fbo.quadVAO);
-	glBindTexture(GL_TEXTURE_2D, fbo.cBO);
+	//glBindTexture(GL_TEXTURE_2D, fbo.cBO);
+	glBindTexture(GL_TEXTURE_2D,fbo.bloomBO);
 	glDrawArrays(GL_TRIANGLES, 0, 6);
 
 }
