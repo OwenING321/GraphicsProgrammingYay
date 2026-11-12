@@ -1,3 +1,4 @@
+
 #pragma once
 #include "Shader.h"
 #include <glm/detail/type_vec.hpp>
@@ -19,15 +20,15 @@ struct BloomShaderData {
 class BloomShader : public Shader
 {
 
-	
+
 public:
 
 
-	struct UniformData 
+	struct UniformData
 	{
-		
+
 		GLint thresholdLoc, blurLoc, bloomStrengthLoc;
-		
+
 	};
 
 	void LinkUniforms() override;

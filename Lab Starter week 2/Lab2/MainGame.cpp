@@ -582,7 +582,6 @@ void MainGame::drawGame()
 		
 	}
 
-	DispatchBloom();
 
 	EndTimer();
 
@@ -612,6 +611,7 @@ void MainGame::drawGame()
 
 	fbo.UnbindFBO();
 
+	DispatchBloom();
 	RenderFBO();
 
 

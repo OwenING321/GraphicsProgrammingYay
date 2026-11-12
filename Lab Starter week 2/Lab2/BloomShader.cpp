@@ -1,3 +1,4 @@
+
 #include "BloomShader.h"
 
 
@@ -12,11 +13,11 @@ void BloomShader::LinkUniforms() {
 
 void BloomShader::GetShaderData(const BloomShaderData& data) {
 
-	
+
 	glUniform1f(uniforms.thresholdLoc, data.threshold);
 	glUniform1f(uniforms.bloomStrengthLoc, data.bloomStrength);
 	glUniform1f(uniforms.blurLoc, data.blurRadius);
-	
+
 
 }
 
