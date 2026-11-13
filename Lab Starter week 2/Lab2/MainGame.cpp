@@ -15,6 +15,20 @@ static const int LOCAL_SIZE = 64; // invocations per workgroup. Must match local
 
 static const float BOX_HEIGHT = 40.0f; // task 1: the objects bounce between y = 0 and this
 
+//terrain 
+
+static const int TERRAIN_TEXTURE_SIZE = 512; // height map pixels per side
+static const int IMAGE_LOCAL_SIZE = 16; // local_size_x and local_size_y 
+
+static const int TERRAIN_GRID = 256; // grid vertices per side
+static const float TERRAIN_SIZE = 400.0f; // world units per side.
+
+static const GLuint HEIGHT_IMAGE_UNIT = 0; // "binding = 0" in terrain.comp
+static const GLuint HEIGHT_TEXTURE_UNIT = 1; // "binding = 1" in terrain.vert
+
+//Bloom
+
+//Get some GLuint binding action in here?
 
 MainGame::MainGame()
 {
@@ -268,6 +282,7 @@ void MainGame::initShaders() {
 	moveShader->initCompute("..\\res\\move.comp");
 
 	planetShader.init("..\\res\\noiseShader.vert","..\\res\\noiseShader.frag");
+
 	bloomComputeShader.initCompute("..\\res\\bloom.comp");
 
 
@@ -757,13 +772,11 @@ void MainGame::DispatchMove() //GPU compute shader to move objects
 
 void MainGame::DispatchBloom()//GPU compute shader to move objects
 {
-	
+	glBindImageTexture(0, fbo.cBO, 0, GL_FALSE, 0, GL_READ_ONLY, GL_RGBA16F); // read scene texture
+	glBindImageTexture(1, fbo.bloomBO, 0, GL_FALSE, 0, GL_READ_WRITE, GL_RGBA16F); //write scene w/ bloom
 	bloomComputeShader.Bind();
 	setBloomParameters();
 
-	glBindImageTexture(0, fbo.bloomBO, 0, GL_FALSE, 0, GL_READ_ONLY, GL_RGBA16F); // read scene texture
-
-	glBindImageTexture(1, fbo.bloomBO, 0, GL_FALSE, 0, GL_READ_WRITE, GL_RGBA16F); //write scene w/ bloom
 
 
 	const GLuint groupsX = (_gameDisplay->getWidth() + 15) / 16;
@@ -771,6 +784,8 @@ void MainGame::DispatchBloom()//GPU compute shader to move objects
 
 	glDispatchCompute(groupsX, groupsY, 1); // The draw reads what the dispatch wrote. Without this it may read old data.
 	glMemoryBarrier(GL_TEXTURE_FETCH_BARRIER_BIT);
+
+
 }
 
 void MainGame::RenderFBO() {

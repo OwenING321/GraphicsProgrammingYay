@@ -38,8 +38,6 @@ void main() {
   vec4 color = imageLoad(inputImage,
                          ivec2(pixel)); // get pixel color from screen texture
 
-  calculateThreshold(color, threshold); // apply thresholding
-
   vec4 total = vec4(0.0);
   int count = 0;
 
@@ -49,7 +47,10 @@ void main() {
 
       samplePos = clamp(samplePos, ivec2(0), size - 1);
 
-      total += imageLoad(inputImage, samplePos);
+      vec4 sampleColor = imageLoad(inputImage, samplePos) calculateThreshold(
+          vec4 sampleColor = imageLoad(inputImage, samplePos),
+          threshold); // apply thresholding
+      total += sampleColor;
 
       count++;
     }
@@ -57,5 +58,5 @@ void main() {
 
   color = total / float(count);
 
-  imageStore(outputImage, ivec2(pixel), vec4(1, 0, 0, 1));
+  imageStore(outputImage, ivec2(pixel), color);
 }

@@ -57,6 +57,9 @@
     <ClCompile Include="BloomShader.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="TerrainCompShader.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="MainGame.h">
@@ -209,6 +212,15 @@
     </None>
     <None Include="..\res\bloom.comp">
       <Filter>Header Files</Filter>
+    </None>
+    <None Include="..\res\terrain.comp">
+      <Filter>Header Files\Shaders</Filter>
+    </None>
+    <None Include="..\res\terrain.vert">
+      <Filter>Header Files\Shaders</Filter>
+    </None>
+    <None Include="TerrainCompShader.h">
+      <Filter>Header Files\Shaders</Filter>
     </None>
   </ItemGroup>
   <ItemGroup>

@@ -97,10 +97,13 @@ private:
 	void UploadTransforms();
 	void DispatchMove();
 	void DispatchBloom();
-	
+	void DispatchTerrain();
 	void setBloomParameters();
 
-	//void UpdateTransforms();
+	void initTerrain();
+	void DrawTerrain();
+
+
 
 	GLuint cameraUBO;
 	GLuint lightSSBO;
@@ -207,6 +210,7 @@ private:
 	double computeMsTotal, drawMsTotal;  
 	int framesTimed;
 
+	bool terrainOn;
 
 	static double msSince(Uint64 then) {
 

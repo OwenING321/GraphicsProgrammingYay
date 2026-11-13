@@ -84,6 +84,7 @@
     <ClCompile Include="Shader.cpp" />
     <ClCompile Include="SkyBox.cpp" />
     <ClCompile Include="stb_image.c" />
+    <ClCompile Include="TerrainCompShader.cpp" />
     <ClCompile Include="Texture.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -139,7 +140,10 @@
     <None Include="..\res\shaderSkybox.vert" />
     <None Include="..\res\sunLighting.frag" />
     <None Include="..\res\sunLighting.vert" />
+    <None Include="..\res\terrain.comp" />
+    <None Include="..\res\terrain.vert" />
     <None Include="MACROS.h" />
+    <None Include="TerrainCompShader.h" />
   </ItemGroup>
   <ItemGroup>
     <Object Include="..\res\monkey3.obj">
