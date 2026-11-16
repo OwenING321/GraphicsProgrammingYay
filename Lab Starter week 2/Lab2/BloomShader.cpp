@@ -9,6 +9,8 @@ void BloomShader::LinkUniforms() {
 	uniforms.thresholdLoc = glGetUniformLocation(ID(), "threshold");
 	uniforms.bloomStrengthLoc = glGetUniformLocation(ID(), "bloomStrength");
 	uniforms.blurLoc = glGetUniformLocation(ID(), "blurRadius");
+
+
 }
 
 void BloomShader::GetShaderData(const BloomShaderData& data) {

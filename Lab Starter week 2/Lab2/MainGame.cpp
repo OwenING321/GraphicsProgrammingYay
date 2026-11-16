@@ -47,6 +47,7 @@ MainGame::MainGame()
 	moveCountLoc = -1;
 	moveHalfSideLoc = -1;
 	moveBoxHeightLoc = -1;
+	terrainTimeLoc = -1;
 }
 
 MainGame::~MainGame()
@@ -63,7 +64,7 @@ MainGame::~MainGame()
 
 	glDeleteQueries(2, computeTimer);
 	glDeleteQueries(2, drawTimer);
-
+	glDeleteTextures(1, &heightTexture);
 }
 
 void MainGame::run()
@@ -108,6 +109,11 @@ void MainGame::processInput()
 			{
 				mode = (DrawMode)(evnt.key.keysym.sym - SDLK_1 + 1);
 				LayoutGrid();
+			}
+
+			if (evnt.key.keysym.sym == SDLK_t)
+			{
+				terrainOn = !terrainOn;
 			}
 			break;
 		}
@@ -182,11 +188,57 @@ void MainGame::initGPUBuffers()
 
 
 	planetShader.LinkUniforms();
+	
 
-	setBloomParameters();
+	terrainTimeLoc = glGetUniformLocation(terrainShader->ID(), "time");
+	initTerrain();
 
 	bloomComputeShader.LinkUniforms();
 	
+}
+
+void MainGame::initTerrain() {
+
+	glCreateTextures(GL_TEXTURE_2D, 1, &heightTexture);
+	glTextureStorage2D(heightTexture, 1, GL_R32F, TERRAIN_TEXTURE_SIZE, TERRAIN_TEXTURE_SIZE);
+	glTextureParameteri(heightTexture, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+	glTextureParameteri(heightTexture, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+
+std::vector<Vertex> vertices(TERRAIN_GRID * TERRAIN_GRID);
+
+	for (int j = 0; j < TERRAIN_GRID; j++) 
+	{
+		for (int i = 0; i < TERRAIN_GRID; i++)
+
+		{
+			const float u = (float)i / (TERRAIN_GRID - 1); // 0.0 -> 1.0
+			const float v = (float)j / (TERRAIN_GRID - 1);
+
+			Vertex& vertex = vertices[j * TERRAIN_GRID + i];
+
+			vertex.position = glm::vec3((u - 0.5f) * TERRAIN_SIZE, 0.0f, (v - 0.5f)* TERRAIN_SIZE);
+			vertex.texCoord = glm::vec2(u, v);
+			vertex.normal = glm::vec3(0.0f, 1.0f, 0.0f); //placeholder
+		}
+	}
+	std::vector<unsigned int> indices;
+	for (int j = 0; j < TERRAIN_GRID - 1; j++)
+	{
+		for (int i = 0; i < TERRAIN_GRID - 1; i++)
+		{
+			const unsigned int a = j * TERRAIN_GRID + i; //row * width + column stores specific indicies 
+
+			const unsigned int b = a + TERRAIN_GRID;   // one row on
+			indices.push_back(a);
+			indices.push_back(b);
+			indices.push_back(a + 1);
+			indices.push_back(a + 1);
+			indices.push_back(b);
+			indices.push_back(b + 1);
+		}
+	}
+	terrainMesh->init(vertices.data(), (unsigned int)vertices.size(), indices.data(), (unsigned
+		int)indices.size());
 }
 
 
@@ -285,6 +337,15 @@ void MainGame::initShaders() {
 
 	bloomComputeShader.initCompute("..\\res\\bloom.comp");
 
+	terrainShader = new Shader();
+	terrainShader->initCompute("..\\res\\terrain.comp");
+
+	drawTerrainShader = new Shader();
+	drawTerrainShader->init("..\\res\\terrain.vert", "..\\res\\object.frag");
+
+	bloomShader = new Shader();
+	bloomShader->init("..\\res\\FBOShader.vert", "..\\res\\BloomCombine.frag");
+
 
 	//obj shaders
 	shaders.push_back(ADS);
@@ -295,7 +356,8 @@ void MainGame::initShaders() {
 	shaders.push_back(sunShader);
 	shaders.push_back(objectShader);
 	shaders.push_back(instancedShader);
-	
+	shaders.push_back(drawTerrainShader);
+	shaders.push_back(terrainShader);
 	
 
 	//FBO shaders
@@ -305,6 +367,7 @@ void MainGame::initShaders() {
 	FBOShaders.push_back(FBOshakeShader);
 	FBOShaders.push_back(FBOsharpenShader);
 	FBOShaders.push_back(FBOglowShader);
+
 }
 
 void MainGame::initObjects() {
@@ -339,7 +402,7 @@ void MainGame::initObjects() {
 	InstancedObject.mesh->loadModel("..\\res\\ball.obj");
 	InstancedObject.shader = instancedShader;
 
-
+	terrainMesh = new Mesh();
 	//warp it in a way that if the textures / shaders/ whatever isnt used for an object, delete them. 
 }
 
@@ -473,12 +536,11 @@ void MainGame::linkNoise(const GameObject& obj) {
 
 void MainGame::setBloomParameters() {
 
-
+	bloomData.screenTexture = fbo.cBO;
+	bloomData.bloomTexture = fbo.bloomBO;
 	bloomData.blurRadius = 10.0f;
-	bloomData.bloomStrength = 10.0f;
+	bloomData.bloomStrength = 5.0f;
 	bloomData.threshold = 0.8f;
-
-	bloomComputeShader.GetShaderData(bloomData);
 }
 
 
@@ -596,7 +658,8 @@ void MainGame::drawGame()
 //	case DrawMode::COMPUTE_BLOOM: DispatchBloom(); break;
 		
 	}
-
+	if (terrainOn)
+		DispatchTerrain();
 
 	EndTimer();
 
@@ -617,6 +680,9 @@ void MainGame::drawGame()
 	//DrawObjects(monkey, fboCamera); //draw fbo monkey
 	//skybox.draw(&fboCamera); //draw fbo skybox
 	
+	if(terrainOn)	
+	DrawTerrain();
+
 	glViewport(0, 0, _gameDisplay->getWidth(), _gameDisplay->getHeight()); //non FBO scene
 
 	monkey.shader = lightShader; //overwrites initGameObject
@@ -628,13 +694,14 @@ void MainGame::drawGame()
 
 	DispatchBloom();
 	RenderFBO();
-
+	RenderBloom();
+	
 
 	Uint64 t1 = SDL_GetPerformanceCounter();
 	if (mode == DrawMode::CPU_UPDATE)
 		UploadTransforms();
 	
-	DrawInstanced(sun);
+	//DrawInstanced(sun);
 	submitMsTotal += msSince(t1);
 	EndTimer();
 
@@ -646,6 +713,13 @@ void MainGame::drawGame()
 	recordFrameTime();
 	
 } 
+
+void MainGame::DrawTerrain() {
+	glBindTextureUnit(HEIGHT_TEXTURE_UNIT, heightTexture);
+	drawTerrainShader->Bind();
+	drawTerrainShader->setInt("heightMap", HEIGHT_TEXTURE_UNIT);
+	terrainMesh->draw();
+}
 
 void MainGame::BeginTimer(GLuint* queries)
 {
@@ -772,10 +846,11 @@ void MainGame::DispatchMove() //GPU compute shader to move objects
 
 void MainGame::DispatchBloom()//GPU compute shader to move objects
 {
-	glBindImageTexture(0, fbo.cBO, 0, GL_FALSE, 0, GL_READ_ONLY, GL_RGBA16F); // read scene texture
-	glBindImageTexture(1, fbo.bloomBO, 0, GL_FALSE, 0, GL_READ_WRITE, GL_RGBA16F); //write scene w/ bloom
-	bloomComputeShader.Bind();
 	setBloomParameters();
+	glBindImageTexture(0, bloomData.screenTexture, 0, GL_FALSE, 0, GL_READ_ONLY, GL_RGBA16F); // read scene texture
+	glBindImageTexture(1, bloomData.bloomTexture, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA16F); //write scene w/ bloom
+	bloomComputeShader.Bind();
+	bloomComputeShader.GetShaderData(bloomData);
 
 
 
@@ -783,9 +858,22 @@ void MainGame::DispatchBloom()//GPU compute shader to move objects
 	const GLuint groupsY = (_gameDisplay->getHeight() + 15) / 16;
 
 	glDispatchCompute(groupsX, groupsY, 1); // The draw reads what the dispatch wrote. Without this it may read old data.
-	glMemoryBarrier(GL_TEXTURE_FETCH_BARRIER_BIT);
+	glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT);
 
 
+}
+
+void MainGame::DispatchTerrain() 
+{
+	glBindImageTexture(HEIGHT_IMAGE_UNIT, heightTexture, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_R32F);
+
+	terrainShader->Bind();
+	glUniform1f(terrainTimeLoc, counter);
+
+	const GLuint groups = (GLuint)((TERRAIN_TEXTURE_SIZE + (IMAGE_LOCAL_SIZE - 1)) / IMAGE_LOCAL_SIZE);
+
+	glDispatchCompute(groups, groups, 1);
+	glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT);
 }
 
 void MainGame::RenderFBO() {
@@ -794,14 +882,42 @@ void MainGame::RenderFBO() {
 	glClearColor(1.0f, 1.0f, 1.0f, 1.0f); //quad white
 	glClear(GL_COLOR_BUFFER_BIT);
 
-	FBOShaders[FBOshaderCounter]->Bind(); 
-	FBOShaders[FBOshaderCounter]->setFloat("time", counter); //Linked screen shake 
+	FBOShaders[FBOshaderCounter]->Bind();
+	FBOShaders[FBOshaderCounter]->setFloat("time", counter); //Linked screen shake
 
 	glBindVertexArray(fbo.quadVAO);
-	//glBindTexture(GL_TEXTURE_2D, fbo.cBO);
-	glBindTexture(GL_TEXTURE_2D,fbo.bloomBO);
+	glBindTexture(GL_TEXTURE_2D, fbo.cBO);
 	glDrawArrays(GL_TRIANGLES, 0, 6);
 
+}
+
+void MainGame::RenderBloom() {
+
+	glDisable(GL_DEPTH_TEST);
+	glClearColor(1.0f, 1.0f, 1.0f, 1.0f); //quad white
+	glClear(GL_COLOR_BUFFER_BIT);
+
+	bloomShader->Bind();
+	bloomShader->setInt("screenTexture", 0); //link screen  = 0
+	bloomShader->setInt("bloomTexture", 1); //link bloom  = 1
+
+	glBindVertexArray(fbo.quadVAO);
+
+	glActiveTexture(GL_TEXTURE0);
+	glBindTexture(GL_TEXTURE_2D, fbo.cBO); //bind scene
+
+	glActiveTexture(GL_TEXTURE1);
+	glBindTexture(GL_TEXTURE_2D, fbo.bloomBO); //add bloom mask on top w/ bloomCombine.frag
+
+	std::cout
+		<< bloomShader->GetUniformLocation("screenTexture")
+		<< std::endl;
+
+	std::cout
+		<< bloomShader->GetUniformLocation("bloomTexture")
+		<< std::endl;
+
+	glDrawArrays(GL_TRIANGLES, 0, 6);
 }
 
 void MainGame::ChangeFBOShader() {

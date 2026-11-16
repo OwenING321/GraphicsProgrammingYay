@@ -41,15 +41,14 @@ void main() {
   vec4 total = vec4(0.0);
   int count = 0;
 
-  for (int x = -4; x <= 4; x++) {
-    for (int y = -4; y <= 4; y++) {
+  for (int x = -1; x <= 1; x++) {
+    for (int y = -1; y <= 1; y++) {
       ivec2 samplePos = ivec2(pixel) + ivec2(x, y);
 
       samplePos = clamp(samplePos, ivec2(0), size - 1);
 
-      vec4 sampleColor = imageLoad(inputImage, samplePos) calculateThreshold(
-          vec4 sampleColor = imageLoad(inputImage, samplePos),
-          threshold); // apply thresholding
+      vec4 sampleColor = imageLoad(inputImage, samplePos);
+      calculateThreshold(sampleColor, threshold); // apply thresholding
       total += sampleColor;
 
       count++;

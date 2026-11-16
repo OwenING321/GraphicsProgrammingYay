@@ -14,6 +14,7 @@
 #include "PlanetShader.h"
 #include "BloomShader.h"
 
+
 enum class GameState{PLAY, EXIT};
 
 struct CameraData
@@ -96,12 +97,15 @@ private:
 	double ReadTimer(GLuint* queries);
 	void UploadTransforms();
 	void DispatchMove();
+	void RenderBloom();
 	void DispatchBloom();
-	void DispatchTerrain();
 	void setBloomParameters();
 
+	void DispatchTerrain();
 	void initTerrain();
 	void DrawTerrain();
+
+	void SetTerrainParameters();
 
 
 
@@ -150,12 +154,19 @@ private:
 	Shader* noiseShader;
 	Shader* sunShader;
 	Shader* FBOglowShader;
+	Shader* bloomShader;
 
 	BloomShader bloomComputeShader;
 	BloomShaderData bloomData;
 
 	PlanetShader planetShader;
 	PlanetShaderData planetData;
+
+	Shader* terrainShader;
+
+	Shader* drawTerrainShader;
+
+	Mesh* terrainMesh;
 
 	Transform transform;
 
@@ -211,6 +222,8 @@ private:
 	int framesTimed;
 
 	bool terrainOn;
+	GLuint heightTexture;
+	GLint terrainTimeLoc;
 
 	static double msSince(Uint64 then) {
 

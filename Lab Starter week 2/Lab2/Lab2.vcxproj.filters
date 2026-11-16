@@ -210,17 +210,17 @@
     <None Include="..\res\move.comp">
       <Filter>Resource Files</Filter>
     </None>
-    <None Include="..\res\bloom.comp">
-      <Filter>Header Files</Filter>
-    </None>
     <None Include="..\res\terrain.comp">
-      <Filter>Header Files\Shaders</Filter>
+      <Filter>Resource Files</Filter>
     </None>
     <None Include="..\res\terrain.vert">
-      <Filter>Header Files\Shaders</Filter>
+      <Filter>Resource Files</Filter>
     </None>
-    <None Include="TerrainCompShader.h">
-      <Filter>Header Files\Shaders</Filter>
+    <None Include="..\res\bloom.comp">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="..\res\BloomCombine.frag">
+      <Filter>Resource Files</Filter>
     </None>
   </ItemGroup>
   <ItemGroup>
