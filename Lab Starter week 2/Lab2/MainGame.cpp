@@ -115,6 +115,11 @@ void MainGame::processInput()
 			{
 				terrainOn = !terrainOn;
 			}
+
+			if (evnt.key.keysym.sym == SDLK_b)
+			{
+				bloomOn = !bloomOn;
+			}
 			break;
 		}
 	}
@@ -189,8 +194,9 @@ void MainGame::initGPUBuffers()
 
 	planetShader.LinkUniforms();
 	
-
+	bloomOn = glGetUniformLocation(bloomShader->ID(), "isBloomEnabled");
 	terrainTimeLoc = glGetUniformLocation(terrainShader->ID(), "time");
+
 	initTerrain();
 
 	bloomComputeShader.LinkUniforms();
@@ -900,7 +906,7 @@ void MainGame::RenderBloom() {
 	bloomShader->Bind();
 	bloomShader->setInt("screenTexture", 0); //link screen  = 0
 	bloomShader->setInt("bloomTexture", 1); //link bloom  = 1
-
+	bloomShader->setBool("isBloomEnabled", bloomOn);
 	glBindVertexArray(fbo.quadVAO);
 
 	glActiveTexture(GL_TEXTURE0);
@@ -908,6 +914,8 @@ void MainGame::RenderBloom() {
 
 	glActiveTexture(GL_TEXTURE1);
 	glBindTexture(GL_TEXTURE_2D, fbo.bloomBO); //add bloom mask on top w/ bloomCombine.frag
+
+	
 
 	std::cout
 		<< bloomShader->GetUniformLocation("screenTexture")

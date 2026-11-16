@@ -225,6 +225,8 @@ private:
 	GLuint heightTexture;
 	GLint terrainTimeLoc;
 
+	bool bloomOn;
+
 	static double msSince(Uint64 then) {
 
 		return (SDL_GetPerformanceCounter() - then) * 1000.0 / SDL_GetPerformanceFrequency();
