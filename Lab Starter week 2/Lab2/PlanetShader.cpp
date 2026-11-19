@@ -58,7 +58,7 @@ void PlanetShader::LinkUniforms() {
 	std::cout << "noiseTextureLoc: "
 		<< uniforms.noiseTextureLoc
 		<< std::endl;
-
+	uniforms.lightStrengthLoc = glGetUniformLocation(ID(), "lightStrength");
 
 }
 
@@ -75,6 +75,7 @@ void PlanetShader::GetShaderData(const PlanetShaderData& data) {
 	glUniform1f(uniforms.maxDistLoc, data.maxDist);
 	glUniform1f(uniforms.minDistLoc, data.minDist);
 	glUniform1f(uniforms.timeLoc, data.time);
+	glUniform1f(uniforms.lightStrengthLoc, data.lightStrength);
 	
 
 	glUniform1i(uniforms.lavaTextureLoc, 0);

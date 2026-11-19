@@ -11,8 +11,8 @@ static const GLuint VELOCITY_BINDING = 4; // binding point for velocity SSBO
 static const GLuint MODEL_BINDING = 2; // binding point for model SSBO
 
 static const int LOCAL_SIZE = 64; // invocations per workgroup. Must match local_size_x in move.comp
-
-
+static const int SCREEN_WIDTH = 500;
+static const int SCREEN_HEIGHT = 300;
 static const float BOX_HEIGHT = 40.0f; // task 1: the objects bounce between y = 0 and this
 
 //terrain 
@@ -120,6 +120,40 @@ void MainGame::processInput()
 			{
 				bloomOn = !bloomOn;
 			}
+			if (evnt.key.keysym.sym == SDLK_m)
+			{
+				
+				msaaOn = !msaaOn;
+			}
+			if (evnt.key.keysym.sym == SDLK_t)
+			{
+
+				toneMapOn = !toneMapOn;
+				
+			}
+
+			if (evnt.key.keysym.sym == SDLK_9)
+			{
+				objectData.lightStrength += 1.0f;
+				std::cout << "lightStenght = " << objectData.lightStrength;
+			}
+			if (evnt.key.keysym.sym == SDLK_0)
+			{
+				objectData.lightStrength -= 1.0f;
+				std::cout << "lightStenght = " << objectData.lightStrength;
+			}
+
+			if (evnt.key.keysym.sym == SDLK_4)
+			{
+				toneMapExposure -= 1.0f;
+				std::cout << "lightStenght = " << toneMapExposure;
+			}
+
+			if (evnt.key.keysym.sym == SDLK_5)
+			{
+				toneMapExposure += 1.0f;
+				std::cout << "lightStenght = " << toneMapExposure;
+			}
 			break;
 		}
 	}
@@ -129,10 +163,12 @@ void MainGame::initSystems()
 {
 	_gameDisplay->initDisplay(); 
 
-	fbo.GenerateFBO();
-	fbo.initQuads();
+	sceneFBO.GenerateFBO();
+	msaaFBO.GenerateMSAAFBO();
+	sceneFBO.initQuads();
 	initTextures();
 	initShaders();
+
 	initObjects();
 	
 
@@ -154,98 +190,15 @@ void MainGame::initSystems()
 	initLightData();
 
 
+	initSceneTarget();
+
+	//SET UNIFORMS THAT DONT NEED TO BE CONSTANTLY UPDATED
+	SetStaticUniforms(sun);
+	SetStaticUniforms(planet);
+	SetStaticUniforms(thousandBalls);
+
 }
 
-void MainGame::initGPUBuffers()
-{
-	glCreateBuffers(1, &modelSSBO);
-	glNamedBufferStorage(modelSSBO, MAX_OBJECT_COUNT * sizeof(glm::mat4), nullptr, GL_DYNAMIC_STORAGE_BIT);
-
-	glCreateBuffers(1, &positionSSBO);
-	glNamedBufferStorage(positionSSBO, MAX_OBJECT_COUNT * sizeof(glm::vec4), nullptr, GL_DYNAMIC_STORAGE_BIT);
-
-	glCreateBuffers(1, &velocitySSBO);
-	glNamedBufferStorage(velocitySSBO, MAX_OBJECT_COUNT * sizeof(glm::vec4), nullptr, GL_DYNAMIC_STORAGE_BIT);
-
-	glCreateQueries(GL_TIME_ELAPSED, 2, computeTimer);
-	glCreateQueries(GL_TIME_ELAPSED, 2, drawTimer);
-
-	//Cache uniforms
-
-	
-	modelLocation = glGetUniformLocation(objectShader->ID(), "model");
-
-	moveTimeLoc = glGetUniformLocation(moveShader->ID(), "time");
-
-	moveDtLoc = glGetUniformLocation(moveShader->ID(), "dt");
-
-	moveCountLoc = glGetUniformLocation(moveShader->ID(), "objectCount");
-
-	moveHalfSideLoc = glGetUniformLocation(moveShader->ID(), "halfSide");
-
-	moveBoxHeightLoc = glGetUniformLocation(moveShader->ID(), "boxHeight");
-
-	std::cout << "time: " << moveTimeLoc << std::endl;
-	std::cout << "dt: " << moveDtLoc << std::endl;
-	std::cout << "count: " << moveCountLoc << std::endl;
-	std::cout << "halfSide: " << moveHalfSideLoc << std::endl;
-	std::cout << "boxHeight: " << moveBoxHeightLoc << std::endl;
-
-
-	planetShader.LinkUniforms();
-	
-	bloomOn = glGetUniformLocation(bloomShader->ID(), "isBloomEnabled");
-	terrainTimeLoc = glGetUniformLocation(terrainShader->ID(), "time");
-
-	initTerrain();
-
-	bloomComputeShader.LinkUniforms();
-	
-}
-
-void MainGame::initTerrain() {
-
-	glCreateTextures(GL_TEXTURE_2D, 1, &heightTexture);
-	glTextureStorage2D(heightTexture, 1, GL_R32F, TERRAIN_TEXTURE_SIZE, TERRAIN_TEXTURE_SIZE);
-	glTextureParameteri(heightTexture, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-	glTextureParameteri(heightTexture, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-
-std::vector<Vertex> vertices(TERRAIN_GRID * TERRAIN_GRID);
-
-	for (int j = 0; j < TERRAIN_GRID; j++) 
-	{
-		for (int i = 0; i < TERRAIN_GRID; i++)
-
-		{
-			const float u = (float)i / (TERRAIN_GRID - 1); // 0.0 -> 1.0
-			const float v = (float)j / (TERRAIN_GRID - 1);
-
-			Vertex& vertex = vertices[j * TERRAIN_GRID + i];
-
-			vertex.position = glm::vec3((u - 0.5f) * TERRAIN_SIZE, 0.0f, (v - 0.5f)* TERRAIN_SIZE);
-			vertex.texCoord = glm::vec2(u, v);
-			vertex.normal = glm::vec3(0.0f, 1.0f, 0.0f); //placeholder
-		}
-	}
-	std::vector<unsigned int> indices;
-	for (int j = 0; j < TERRAIN_GRID - 1; j++)
-	{
-		for (int i = 0; i < TERRAIN_GRID - 1; i++)
-		{
-			const unsigned int a = j * TERRAIN_GRID + i; //row * width + column stores specific indicies 
-
-			const unsigned int b = a + TERRAIN_GRID;   // one row on
-			indices.push_back(a);
-			indices.push_back(b);
-			indices.push_back(a + 1);
-			indices.push_back(a + 1);
-			indices.push_back(b);
-			indices.push_back(b + 1);
-		}
-	}
-	terrainMesh->init(vertices.data(), (unsigned int)vertices.size(), indices.data(), (unsigned
-		int)indices.size());
-}
 
 
 void MainGame::initTextures() {
@@ -330,18 +283,11 @@ void MainGame::initShaders() {
 	FBOglowShader = new Shader();
 	FBOglowShader->init("..\\res\\FBOglowShader.vert", "..\\res\\FBOglowShader.frag");
 
-	objectShader = new Shader();
-	objectShader->init("..\\res\\object.vert", "..\\res\\object.frag");
-
 	instancedShader = new Shader();
 	instancedShader->init("..\\res\\instanced.vert", "..\\res\\object.frag");
 	
 	moveShader = new Shader();
 	moveShader->initCompute("..\\res\\move.comp");
-
-	planetShader.init("..\\res\\noiseShader.vert","..\\res\\noiseShader.frag");
-
-	bloomComputeShader.initCompute("..\\res\\bloom.comp");
 
 	terrainShader = new Shader();
 	terrainShader->initCompute("..\\res\\terrain.comp");
@@ -349,9 +295,18 @@ void MainGame::initShaders() {
 	drawTerrainShader = new Shader();
 	drawTerrainShader->init("..\\res\\terrain.vert", "..\\res\\object.frag");
 
-	bloomShader = new Shader();
-	bloomShader->init("..\\res\\FBOShader.vert", "..\\res\\BloomCombine.frag");
+	bloomCombineShader = new Shader();
+	bloomCombineShader->init("..\\res\\FBOShader.vert", "..\\res\\BloomCombine.frag");
 
+	toneMapShader = new Shader();
+	toneMapShader->init("..\\res\\tonemap.vert", "..\\res\\tonemap.frag");
+
+	//OWN SHADER CLASSES
+
+	planetShader.init("..\\res\\noiseShader.vert", "..\\res\\noiseShader.frag");
+	objectShader.init("..\\res\\object.vert", "..\\res\\object.frag");
+
+	bloomComputeShader.initCompute("..\\res\\bloom.comp");
 
 	//obj shaders
 	shaders.push_back(ADS);
@@ -360,11 +315,9 @@ void MainGame::initShaders() {
 	shaders.push_back(noiseShader);
 	shaders.push_back(lightShader);
 	shaders.push_back(sunShader);
-	shaders.push_back(objectShader);
 	shaders.push_back(instancedShader);
 	shaders.push_back(drawTerrainShader);
 	shaders.push_back(terrainShader);
-	
 
 	//FBO shaders
 	FBOShaders.push_back(FBOShader);
@@ -374,6 +327,10 @@ void MainGame::initShaders() {
 	FBOShaders.push_back(FBOsharpenShader);
 	FBOShaders.push_back(FBOglowShader);
 
+	//Render Shaders
+	
+	RenderShaders.push_back(toneMapShader);
+	
 }
 
 void MainGame::initObjects() {
@@ -386,7 +343,7 @@ void MainGame::initObjects() {
 	//Planet
 	planet.mesh = new Mesh();
 	planet.mesh->loadModel("..\\res\\ball.obj");
-	planet.shader = &planetShader;
+	planet.shader = &objectShader; //&planetShader;
 	planet.diffuse = lavaTexture;
 	
 	//Sun
@@ -402,13 +359,16 @@ void MainGame::initObjects() {
 
 	thousandBalls.mesh = new Mesh();
 	thousandBalls.mesh->loadModel("..\\res\\ball.obj");
-	thousandBalls.shader = objectShader;
+	thousandBalls.shader = &objectShader;
 
 	InstancedObject.mesh = new Mesh();
 	InstancedObject.mesh->loadModel("..\\res\\ball.obj");
 	InstancedObject.shader = instancedShader;
 
 	terrainMesh = new Mesh();
+
+
+
 	//warp it in a way that if the textures / shaders/ whatever isnt used for an object, delete them. 
 }
 
@@ -418,6 +378,120 @@ void MainGame::initCameraData() {
 	glNamedBufferStorage(cameraUBO, sizeof(CameraData), nullptr, GL_DYNAMIC_STORAGE_BIT); //GL_DYNAMIC_STORAGE_BIT allows easy creation later
 	glBindBufferBase(GL_UNIFORM_BUFFER, 0, cameraUBO);
 
+}
+
+void MainGame::initGPUBuffers()
+{
+	glCreateBuffers(1, &modelSSBO);
+	glNamedBufferStorage(modelSSBO, MAX_OBJECT_COUNT * sizeof(glm::mat4), nullptr, GL_DYNAMIC_STORAGE_BIT);
+
+	glCreateBuffers(1, &positionSSBO);
+	glNamedBufferStorage(positionSSBO, MAX_OBJECT_COUNT * sizeof(glm::vec4), nullptr, GL_DYNAMIC_STORAGE_BIT);
+
+	glCreateBuffers(1, &velocitySSBO);
+	glNamedBufferStorage(velocitySSBO, MAX_OBJECT_COUNT * sizeof(glm::vec4), nullptr, GL_DYNAMIC_STORAGE_BIT);
+
+	glCreateQueries(GL_TIME_ELAPSED, 2, computeTimer);
+	glCreateQueries(GL_TIME_ELAPSED, 2, drawTimer);
+
+	//Cache uniforms
+
+	planetShader.LinkUniforms();
+	objectShader.LinkUniforms();
+	bloomComputeShader.LinkUniforms();
+
+
+	//LAB NON-FILTERED 
+	moveTimeLoc = glGetUniformLocation(moveShader->ID(), "time");
+
+	moveDtLoc = glGetUniformLocation(moveShader->ID(), "dt");
+
+	moveCountLoc = glGetUniformLocation(moveShader->ID(), "objectCount");
+
+	moveHalfSideLoc = glGetUniformLocation(moveShader->ID(), "halfSide");
+
+	moveBoxHeightLoc = glGetUniformLocation(moveShader->ID(), "boxHeight");
+
+	std::cout << "time: " << moveTimeLoc << std::endl;
+	std::cout << "dt: " << moveDtLoc << std::endl;
+	std::cout << "count: " << moveCountLoc << std::endl;
+	std::cout << "halfSide: " << moveHalfSideLoc << std::endl;
+	std::cout << "boxHeight: " << moveBoxHeightLoc << std::endl;
+
+
+
+
+	bloomOn = glGetUniformLocation(bloomCombineShader->ID(), "isBloomEnabled");
+	terrainTimeLoc = glGetUniformLocation(terrainShader->ID(), "time");
+	
+	exposureLoc = glGetUniformLocation(toneMapShader->ID(), "exposure");
+
+	initTerrain();
+
+
+
+}
+
+void MainGame::SetStaticUniforms(const GameObject& obj)
+{
+	if (obj.shader == &objectShader) {
+		setObjectParametersStatic(obj);
+	}
+
+	if (obj.shader == &planetShader) {
+		setPlanetParametersStatic(obj);
+	}
+}
+
+void MainGame::initTerrain() {
+
+	glCreateTextures(GL_TEXTURE_2D, 1, &heightTexture);
+	glTextureStorage2D(heightTexture, 1, GL_R32F, TERRAIN_TEXTURE_SIZE, TERRAIN_TEXTURE_SIZE);
+	glTextureParameteri(heightTexture, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+	glTextureParameteri(heightTexture, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+
+	std::vector<Vertex> vertices(TERRAIN_GRID * TERRAIN_GRID);
+
+	for (int j = 0; j < TERRAIN_GRID; j++)
+	{
+		for (int i = 0; i < TERRAIN_GRID; i++)
+
+		{
+			const float u = (float)i / (TERRAIN_GRID - 1); // 0.0 -> 1.0
+			const float v = (float)j / (TERRAIN_GRID - 1);
+
+			Vertex& vertex = vertices[j * TERRAIN_GRID + i];
+
+			vertex.position = glm::vec3((u - 0.5f) * TERRAIN_SIZE, 0.0f, (v - 0.5f) * TERRAIN_SIZE);
+			vertex.texCoord = glm::vec2(u, v);
+			vertex.normal = glm::vec3(0.0f, 1.0f, 0.0f); //placeholder
+		}
+	}
+	std::vector<unsigned int> indices;
+	for (int j = 0; j < TERRAIN_GRID - 1; j++)
+	{
+		for (int i = 0; i < TERRAIN_GRID - 1; i++)
+		{
+			const unsigned int a = j * TERRAIN_GRID + i; //row * width + column stores specific indicies 
+
+			const unsigned int b = a + TERRAIN_GRID;   // one row on
+			indices.push_back(a);
+			indices.push_back(b);
+			indices.push_back(a + 1);
+			indices.push_back(a + 1);
+			indices.push_back(b);
+			indices.push_back(b + 1);
+		}
+	}
+	terrainMesh->init(vertices.data(), (unsigned int)vertices.size(), indices.data(), (unsigned
+		int)indices.size());
+}
+
+void MainGame::initSceneTarget()
+{
+	//same as initTerrain
+
+	glCreateVertexArrays(1, &emptyVAO);
 }
 
 void MainGame::initLightData() {
@@ -518,35 +592,58 @@ void MainGame::linkEMapping(const GameObject& obj) {
 
 }
 
-void MainGame::linkNoise(const GameObject& obj) {
+void MainGame::setPlanetParametersDynamic(const GameObject& obj) {
 
 	
 	glm::mat4 modelMatrix = obj.transform.GetModel();
-
 	planetData.sunPosition = *sun.transform.GetPos();
-	planetData.planetColor = glm::vec3(1.00, 0.75f, 0.30f);
 	planetData.model = modelMatrix;
-	planetData.camPos = myCamera.getPos();	
-	planetData.rimLightIntensity = 8.4;
-	planetData.rimThickness = 7.0;
+	planetData.camPos = myCamera.getPos();
 	planetData.time = counter / 10.0f;
-	planetData.fogDensity = 1.3f;
-	planetData.fogColor = glm::vec3(0.2f, 0.0f, 0.4f);
-	planetData.maxDist = 85.0f;
-	planetData.minDist = 0.0f;
-
 	planetShader.GetShaderData(planetData);
 	
 
 }
 
-void MainGame::setBloomParameters() {
+void MainGame::setPlanetParametersStatic(const GameObject& obj)
+{
+	planetData.planetColor = glm::vec3(1.00, 0.75f, 0.30f);
+	planetData.rimLightIntensity = 8.4;
+	planetData.rimThickness = 7.0;
+	planetData.fogDensity = 1.3f;
+	planetData.fogColor = glm::vec3(0.2f, 0.0f, 0.4f);
+	planetData.maxDist = 85.0f;
+	planetData.minDist = 0.0f;
+	planetData.lightStrength = 4;
+}
 
-	bloomData.screenTexture = fbo.cBO;
-	bloomData.bloomTexture = fbo.bloomBO;
+void MainGame::setBloomParametersDynamic() {
+
+	bloomData.screenTexture = sceneFBO.GetColourTexture();
+	bloomData.bloomTexture = sceneFBO.GetBloomTexture();
+
+	bloomComputeShader.GetShaderData(bloomData);
+}
+
+void MainGame::setBloomParametersStatic() {
+
 	bloomData.blurRadius = 10.0f;
 	bloomData.bloomStrength = 5.0f;
 	bloomData.threshold = 0.8f;
+}
+
+void MainGame::setObjectParametersDynamic(const GameObject& obj) //object shader 
+{
+	glm::mat4 modelMatrix = obj.transform.GetModel();
+
+	objectData.model = modelMatrix;
+	
+	objectShader.GetShaderData(objectData);
+}
+void MainGame::setObjectParametersStatic(const GameObject& obj) 
+{
+	objectData.lightStrength = 4.0f;
+
 }
 
 
@@ -595,7 +692,7 @@ void MainGame::linkLighting(const GameObject& obj)
 void MainGame::DrawObjects(const GameObject& obj, const Camera& camera) {
 
 	obj.shader->Bind();
-
+	
 	if (obj.shader != lightShader) {
 		obj.shader->Update(obj.transform, camera);
 	}
@@ -617,10 +714,13 @@ void MainGame::DrawObjects(const GameObject& obj, const Camera& camera) {
 
 	if (obj.shader == &planetShader) {
 
-		linkNoise(obj);
+		setPlanetParametersDynamic(obj);
 		
 	}
 
+	if (obj.shader == &objectShader) {
+		setObjectParametersDynamic(obj);
+	}
 
 	if (obj.shader == lightShader) {
 		linkLighting(obj);
@@ -647,6 +747,8 @@ void MainGame::DrawObjects(const GameObject& obj, const Camera& camera) {
 
 void MainGame::drawGame()
 {
+	//sceneFBO.BindFBO();
+	
 	_gameDisplay->clearDisplay(0.0f, 0.0f, 0.0f, 1.0f);
 
 	Uint64 t0 = SDL_GetPerformanceCounter();
@@ -674,7 +776,13 @@ void MainGame::drawGame()
 
 	Uint64 submitStart = SDL_GetPerformanceCounter();
 
-	fbo.BindFBO();
+	if (msaaOn) 
+		msaaFBO.BindFBO();
+	
+	if (toneMapOn) 
+		sceneFBO.BindFBO();
+	
+	
 
 
 	skybox.draw(&myCamera); //draw skybox
@@ -688,26 +796,41 @@ void MainGame::drawGame()
 	
 	if(terrainOn)	
 	DrawTerrain();
-
+	
 	glViewport(0, 0, _gameDisplay->getWidth(), _gameDisplay->getHeight()); //non FBO scene
 
 	monkey.shader = lightShader; //overwrites initGameObject
 	DrawObjects(planet, myCamera);
 	DrawObjects(sun, myCamera); //draw monkey
 
+	if (msaaOn)
+	{
+		msaaFBO.UnbindFBO();
+		glBlitNamedFramebuffer(msaaFBO.GetFrameBuffer(), sceneFBO.GetFrameBuffer(), 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, GL_COLOR_BUFFER_BIT, GL_NEAREST);
+		
+	}
+	else {
+		sceneFBO.UnbindFBO();
+	}
 
-	fbo.UnbindFBO();
+
+	
+
 
 	DispatchBloom();
-	RenderFBO();
-	RenderBloom();
+	//RenderFBO();
+	//RenderBloom();
 	
 
 	Uint64 t1 = SDL_GetPerformanceCounter();
 	if (mode == DrawMode::CPU_UPDATE)
 		UploadTransforms();
 	
-	//DrawInstanced(sun);
+	//DrawInstanced(thousandBalls);
+
+	
+
+	DrawToneMap();
 	submitMsTotal += msSince(t1);
 	EndTimer();
 
@@ -717,7 +840,6 @@ void MainGame::drawGame()
 	_gameDisplay->swapBuffer();
 	frameIndex++;
 	recordFrameTime();
-	
 } 
 
 void MainGame::DrawTerrain() {
@@ -727,6 +849,69 @@ void MainGame::DrawTerrain() {
 	terrainMesh->draw();
 }
 
+void MainGame::DrawToneMap() 
+{
+	
+
+	glBindFramebuffer(GL_FRAMEBUFFER, 0);   // the window
+	glDisable(GL_DEPTH_TEST);               // one flat triangle has nothing to be in front of
+	
+	Shader* shader = RenderShaders[renderCounter];
+	
+
+
+	bloomCombineShader->Bind();
+	bloomCombineShader->setInt("screenTexture", 0); //link screen  = 0
+	bloomCombineShader->setInt("bloomTexture", 1); //link bloom  = 1
+	bloomCombineShader->setBool("isBloomEnabled", bloomOn);
+
+
+	FBOShaders[FBOshaderCounter]->Bind();
+	FBOShaders[FBOshaderCounter]->setFloat("time", counter); //Linked screen shake
+	shader->Bind();
+	if (shader == toneMapShader)
+	{
+		glBindTextureUnit(0, sceneFBO.GetColourTexture());   // 0, "binding = 0" in tonemap.frag
+		glUniform1f(exposureLoc, toneMapExposure);
+	}
+
+	glBindVertexArray(sceneFBO.quadVAO);
+	glBindTexture(GL_TEXTURE_2D, sceneFBO.GetColourTexture());
+
+	glActiveTexture(GL_TEXTURE1);
+	glBindTexture(GL_TEXTURE_2D, sceneFBO.GetBloomTexture()); //add bloom mask on top w/ bloomCombine.frag
+
+	//glBindVertexArray(emptyVAO);
+
+	glDrawArrays(GL_TRIANGLES, 0, 6);
+	glEnable(GL_DEPTH_TEST);
+
+}
+
+void MainGame::RenderFBO() {
+
+	glDisable(GL_DEPTH_TEST);
+	glClearColor(1.0f, 1.0f, 1.0f, 1.0f); //quad white
+	glClear(GL_COLOR_BUFFER_BIT);
+
+	FBOShaders[FBOshaderCounter]->Bind();
+	FBOShaders[FBOshaderCounter]->setFloat("time", counter); //Linked screen shake
+
+
+	bloomCombineShader->Bind();
+	bloomCombineShader->setInt("screenTexture", 0); //link screen  = 0
+	bloomCombineShader->setInt("bloomTexture", 1); //link bloom  = 1
+	bloomCombineShader->setBool("isBloomEnabled", bloomOn);
+
+	glBindVertexArray(sceneFBO.quadVAO);
+	glBindTexture(GL_TEXTURE_2D, sceneFBO.GetColourTexture());
+
+	glActiveTexture(GL_TEXTURE1);
+	glBindTexture(GL_TEXTURE_2D, sceneFBO.GetBloomTexture()); //add bloom mask on top w/ bloomCombine.frag
+
+	glDrawArrays(GL_TRIANGLES, 0, 6);
+
+}
 void MainGame::BeginTimer(GLuint* queries)
 {
 	glBeginQuery(GL_TIME_ELAPSED, queries[frameIndex & 1]);
@@ -773,15 +958,15 @@ void MainGame::recordFrameTime()
 	framesTimed++;
 	if (framesTimed == 60)
 	{
-		static const char* names[] = { "", "cpu update", "compute move" };
-		std::cout << names[(int)mode] << "  " << objectCount << " objects"
-			<< "  update " << updateMsTotal / framesTimed << " ms"
-			<< "  submit " << submitMsTotal / framesTimed << " ms"
-			<< "  compute " << computeMsTotal / framesTimed << " ms"
-			<< "  draw " << drawMsTotal / framesTimed << " ms"
-			<< "  frame " << frameMsTotal / framesTimed << " ms" << std::endl;
-		updateMsTotal = submitMsTotal = computeMsTotal = drawMsTotal = frameMsTotal = 0.0;
-		framesTimed = 0;
+		//static const char* names[] = { "", "cpu update", "compute move" };
+		//std::cout << names[(int)mode] << "  " << objectCount << " objects"
+		//	<< "  update " << updateMsTotal / framesTimed << " ms"
+		//	<< "  submit " << submitMsTotal / framesTimed << " ms"
+		//	<< "  compute " << computeMsTotal / framesTimed << " ms"
+		//	<< "  draw " << drawMsTotal / framesTimed << " ms"
+		//	<< "  frame " << frameMsTotal / framesTimed << " ms" << std::endl;
+		//updateMsTotal = submitMsTotal = computeMsTotal = drawMsTotal = frameMsTotal = 0.0;
+		//framesTimed = 0;
 	}
 }
 
@@ -852,10 +1037,12 @@ void MainGame::DispatchMove() //GPU compute shader to move objects
 
 void MainGame::DispatchBloom()//GPU compute shader to move objects
 {
-	setBloomParameters();
+	if (!bloomOn) return;
+
 	glBindImageTexture(0, bloomData.screenTexture, 0, GL_FALSE, 0, GL_READ_ONLY, GL_RGBA16F); // read scene texture
 	glBindImageTexture(1, bloomData.bloomTexture, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA16F); //write scene w/ bloom
 	bloomComputeShader.Bind();
+	setBloomParametersDynamic();
 	bloomComputeShader.GetShaderData(bloomData);
 
 
@@ -882,51 +1069,32 @@ void MainGame::DispatchTerrain()
 	glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT);
 }
 
-void MainGame::RenderFBO() {
 
-	glDisable(GL_DEPTH_TEST);
-	glClearColor(1.0f, 1.0f, 1.0f, 1.0f); //quad white
-	glClear(GL_COLOR_BUFFER_BIT);
 
-	FBOShaders[FBOshaderCounter]->Bind();
-	FBOShaders[FBOshaderCounter]->setFloat("time", counter); //Linked screen shake
-
-	glBindVertexArray(fbo.quadVAO);
-	glBindTexture(GL_TEXTURE_2D, fbo.cBO);
-	glDrawArrays(GL_TRIANGLES, 0, 6);
-
-}
-
-void MainGame::RenderBloom() {
-
-	glDisable(GL_DEPTH_TEST);
-	glClearColor(1.0f, 1.0f, 1.0f, 1.0f); //quad white
-	glClear(GL_COLOR_BUFFER_BIT);
-
-	bloomShader->Bind();
-	bloomShader->setInt("screenTexture", 0); //link screen  = 0
-	bloomShader->setInt("bloomTexture", 1); //link bloom  = 1
-	bloomShader->setBool("isBloomEnabled", bloomOn);
-	glBindVertexArray(fbo.quadVAO);
-
-	glActiveTexture(GL_TEXTURE0);
-	glBindTexture(GL_TEXTURE_2D, fbo.cBO); //bind scene
-
-	glActiveTexture(GL_TEXTURE1);
-	glBindTexture(GL_TEXTURE_2D, fbo.bloomBO); //add bloom mask on top w/ bloomCombine.frag
-
-	
-
-	std::cout
-		<< bloomShader->GetUniformLocation("screenTexture")
-		<< std::endl;
-
-	std::cout
-		<< bloomShader->GetUniformLocation("bloomTexture")
-		<< std::endl;
-
-	glDrawArrays(GL_TRIANGLES, 0, 6);
-}
+//void MainGame::RenderBloom() {
+//
+//	glDisable(GL_DEPTH_TEST);
+//	glClearColor(1.0f, 1.0f, 1.0f, 1.0f); //quad white
+//	glClear(GL_COLOR_BUFFER_BIT);
+//
+//	
+//	glBindVertexArray(fbo.quadVAO);
+//
+//	glActiveTexture(GL_TEXTURE0);
+//	glBindTexture(GL_TEXTURE_2D, fbo.colourTexture); //bind scene
+//
+//
+//
+//	std::cout
+//		<< bloomShader->GetUniformLocation("screenTexture")
+//		<< std::endl;
+//
+//	std::cout
+//		<< bloomShader->GetUniformLocation("bloomTexture")
+//		<< std::endl;
+//
+//	glDrawArrays(GL_TRIANGLES, 0, 6);
+//}
 
 void MainGame::ChangeFBOShader() {
 
@@ -934,6 +1102,14 @@ void MainGame::ChangeFBOShader() {
 	if (FBOshaderCounter >= FBOShaders.size()) {
 		
 		FBOshaderCounter = 0; //go back to start of list
+	}
+}
+
+void MainGame::ChangeRenderShader() {
+	renderCounter++;
+
+	if (renderCounter >= RenderShaders.size()) {
+		renderCounter = 0;
 	}
 }
 
@@ -985,12 +1161,19 @@ void MainGame::KeyInput() {
 
 	const Uint8* state = SDL_GetKeyboardState(NULL);
 	bool tabPressed = state[SDL_SCANCODE_TAB];
+	bool returnPressed = state[SDL_SCANCODE_RETURN];
 
-	if (tabPressed && !previousTabState) {
+	if (tabPressed && !previousFBOState) {
 
 		ChangeFBOShader();
 	}
-	previousTabState = tabPressed;
+	previousFBOState = tabPressed;
+
+	if (returnPressed && !previousRenderState) {
+		ChangeRenderShader();
+
+	}
+	previousRenderState = returnPressed;
 
 }
 
@@ -1012,6 +1195,9 @@ void MainGame::FineTuneVariables() {
 	if (state[SDL_SCANCODE_A])  sunPos += sunPosZchanger; //left
 	
 	if (state[SDL_SCANCODE_UP]) planetData.rimLightIntensity += 0.05f;
+
+	//if (state[SDL_SCANCODE_0]) objectData.lightStrength *= 2.0f;
+	//if (state[SDL_SCANCODE_9]) objectData.lightStrength /= 2.0f;
 
 	if (state[SDL_SCANCODE_DOWN]) planetData.rimLightIntensity -= 0.05f;
 

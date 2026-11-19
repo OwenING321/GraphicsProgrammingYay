@@ -6,6 +6,7 @@
 in vec3 worldPos;
 in vec3 worldNormal;
 in vec2 texCoord;
+uniform float lightStrength;
 
 out vec4 FragColour;
 
@@ -19,5 +20,5 @@ void main() {
       0.55 +
       0.45 * cos(vec3(worldPos.x, worldPos.z, worldPos.x + worldPos.z) * 0.15 +
                  vec3(0.0, 2.1, 4.2));
-  FragColour = vec4(tint * (AMBIENT + (1.0 - AMBIENT) * ndl), 1.0);
+  FragColour = vec4(tint * (AMBIENT + lightStrength * ndl), 1.0);
 }

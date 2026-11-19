@@ -131,7 +131,7 @@ std::string Shader::LoadShader(const std::string& fileName)
 	}
 	else
 	{
-		std::cerr << "Unable to load shader: " << fileName << std::endl;
+		//std::cerr << "Unable to load shader: " << fileName << std::endl;
 	}
 
 	return output;

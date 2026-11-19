@@ -13,6 +13,7 @@
 #include "MACROS.h"
 #include "PlanetShader.h"
 #include "BloomShader.h"
+#include "ObjectShader.h"
 
 
 enum class GameState{PLAY, EXIT};
@@ -60,6 +61,7 @@ public:
 private:
 	std::vector<Shader*> shaders;
 	std::vector<Shader*> FBOShaders;
+	std::vector<Shader*> RenderShaders;
 
 	void linkADS(const GameObject& obj);
 	void linkGeo(const GameObject& obj);
@@ -67,7 +69,6 @@ private:
 	void linkLighting(const GameObject& obj);
 
 	void DrawObjects(const GameObject& obj, const Camera& camera);
-	void linkNoise(const GameObject& obj);
 	void linkSun(const GameObject& obj);
 	void initSystems();
 	void processInput();
@@ -99,15 +100,28 @@ private:
 	void DispatchMove();
 	void RenderBloom();
 	void DispatchBloom();
-	void setBloomParameters();
+	void initSceneTarget();
 
 	void DispatchTerrain();
 	void initTerrain();
 	void DrawTerrain();
 
+
+	void SetStaticUniforms(const GameObject& obj);
 	void SetTerrainParameters();
+	void DrawToneMap();
 
+	void ChangeRenderShader();
+	
+	void setObjectParametersDynamic(const GameObject& obj);
+	void setObjectParametersStatic(const GameObject& obj);
+	void setPlanetParametersStatic(const GameObject& obj);
+	void setPlanetParametersDynamic(const GameObject& obj);
 
+	void setBloomParametersDynamic(); //screen Shader, not object shader so no pass needed
+	void setBloomParametersStatic();
+	
+	
 
 	GLuint cameraUBO;
 	GLuint lightSSBO;
@@ -119,7 +133,6 @@ private:
 
 	Display* _gameDisplay;
 	GameState _gameState;
-	FBO fbo;
 
 	GameObject monkey;
 	GameObject ball;
@@ -154,13 +167,16 @@ private:
 	Shader* noiseShader;
 	Shader* sunShader;
 	Shader* FBOglowShader;
-	Shader* bloomShader;
+	Shader* bloomCombineShader;
 
 	BloomShader bloomComputeShader;
 	BloomShaderData bloomData;
 
 	PlanetShader planetShader;
 	PlanetShaderData planetData;
+
+	ObjectShader objectShader;
+	ObjectShaderData objectData;
 
 	Shader* terrainShader;
 
@@ -170,12 +186,17 @@ private:
 
 	Transform transform;
 
+	Shader* toneMapShader;
 
 	//FBO
 
 	float counter;
 	int FBOshaderCounter = 0;
-	bool previousTabState = false;
+	bool previousFBOState = false;
+
+	int renderCounter = 0;
+	bool previousRenderState = false;
+
 
 
 
@@ -193,7 +214,6 @@ private:
 
 	//LAB 8 / 9 
 
-	Shader* objectShader;                  // object.vert + object.frag, task 1
 	Shader* instancedShader;               // instanced.vert + object.frag, task 2
 	Shader* moveShader;              // 1 = per object, 2 = instanced
 	int objectCount;
@@ -224,8 +244,18 @@ private:
 	bool terrainOn;
 	GLuint heightTexture;
 	GLint terrainTimeLoc;
+	FBO sceneFBO;
+	FBO msaaFBO;
+	bool msaaOn = false;
+
+	GLuint emptyVAO;
+	GLuint exposureLoc;
+	int toneMapExposure = 1;
+
+	
 
 	bool bloomOn;
+	bool toneMapOn;
 
 	static double msSince(Uint64 then) {
 

@@ -14,6 +14,7 @@ struct PlanetShaderData {
 	glm::mat4 model;
 	float rimLightIntensity;
 	float rimThickness;
+	float lightStrength;
 	float time;
 	float fogDensity;
 	glm::vec3 fogColor;
@@ -49,6 +50,7 @@ public:
 		GLint timeLoc;
 		GLint lavaTextureLoc;
 		GLint noiseTextureLoc;
+		GLint lightStrengthLoc;
 
 	};
 

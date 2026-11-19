@@ -1,0 +1,28 @@
+#version 450
+
+// Turns the average colour of the frame into one smoothed brightness.
+// One invocation, one number: the 1x1 top mip of sceneColour is the average.
+
+layout (local_size_x = 1) in;
+
+layout (binding = 0) uniform sampler2D sceneColour;                // SCENE_COLOUR_UNIT in MainGame.cpp
+layout (binding = 0, r32f) uniform image2D adaptedLuminance;       // ADAPTED_IMAGE_BINDING in MainGame.cpp
+
+uniform float dt;   // seconds since last frame
+
+const vec3 LUMINANCE_WEIGHTS = vec3(0.2126, 0.7152, 0.0722);   // Rec. 709, the eye likes green most
+const float ADAPT_SPEED = 2.0;   // per second: 90% of a change is taken up in about 1.2 s
+
+void main()
+{
+	int topLevel = textureQueryLevels(sceneColour) - 1;
+	vec3 average = texelFetch(sceneColour, ivec2(0), topLevel).rgb;
+	float newLuminance = dot(average, LUMINANCE_WEIGHTS);
+
+	float oldLuminance = imageLoad(adaptedLuminance, ivec2(0)).r;
+
+	// exp keeps the speed the same at any frame rate: a slow frame just moves further
+	float blend = 1.0 - exp(-dt * ADAPT_SPEED);
+	float adapted = mix(oldLuminance, newLuminance, blend);
+	imageStore(adaptedLuminance, ivec2(0), vec4(adapted));
+}

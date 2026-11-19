@@ -16,6 +16,9 @@
     <Filter Include="Header Files\Shaders">
       <UniqueIdentifier>{f794fa24-d40e-40dd-aeea-f7a78be2fbf8}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source Files\Shaders">
+      <UniqueIdentifier>{5feee602-63a8-4522-a33f-f803d1223acf}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="main.cpp">
@@ -51,14 +54,14 @@
     <ClCompile Include="FBO.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="PlanetShader.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="BloomShader.cpp">
-      <Filter>Source Files</Filter>
+      <Filter>Source Files\Shaders</Filter>
     </ClCompile>
-    <ClCompile Include="TerrainCompShader.cpp">
-      <Filter>Source Files</Filter>
+    <ClCompile Include="ObjectShader.cpp">
+      <Filter>Source Files\Shaders</Filter>
+    </ClCompile>
+    <ClCompile Include="PlanetShader.cpp">
+      <Filter>Source Files\Shaders</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -109,6 +112,9 @@
     </ClInclude>
     <ClInclude Include="BloomShader.h">
       <Filter>Header Files\Shaders</Filter>
+    </ClInclude>
+    <ClInclude Include="ObjectShader.h">
+      <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -196,8 +202,6 @@
     <None Include="..\res\sunLighting.vert">
       <Filter>Resource Files</Filter>
     </None>
-    <None Include="..\res\FBOglowShader.frag" />
-    <None Include="..\res\FBOglowShader.vert" />
     <None Include="..\res\instanced.vert">
       <Filter>Resource Files</Filter>
     </None>
@@ -220,6 +224,24 @@
       <Filter>Resource Files</Filter>
     </None>
     <None Include="..\res\BloomCombine.frag">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="..\res\exposure.comp">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="..\res\fxaa.frag">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="..\res\tonemap.vert">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="..\res\tonemap.frag">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="..\res\FBOglowShader.frag">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="..\res\FBOglowShader.vert">
       <Filter>Resource Files</Filter>
     </None>
   </ItemGroup>

@@ -7,6 +7,7 @@ uniform mat4 model;
 uniform float maxDist; // fog max distance
 uniform float minDist; // fog min distance
 uniform float fogDensity;
+uniform float lightStrength;
 uniform vec3 fogColor;
 uniform vec3 sunPos;
 uniform vec3 planetColor;
@@ -40,7 +41,7 @@ void main() {
   // ambient light - dark side isnt completely dark
 
   vec3 ambient = vec3(0.05, 0.02, 0.01);
-  vec3 diffuse = diff * planetColor;
+  vec3 diffuse = diff * planetColor * lightStrength;
 
   vec3 lighting = (ambient + diffuse);
 
