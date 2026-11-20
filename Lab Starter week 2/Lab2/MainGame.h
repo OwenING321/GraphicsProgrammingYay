@@ -48,6 +48,13 @@ enum class DrawMode
 
 };
 
+enum class FinalPass
+{
+	BLOOM = 1, 
+	EFFECTS = 2,
+	ADVEFFECTS = 3
+};
+
 class MainGame
 {
 public:
@@ -110,6 +117,8 @@ private:
 	void SetStaticUniforms(const GameObject& obj);
 	void SetTerrainParameters();
 	void DrawToneMap();
+	void DrawBloom();
+	void DrawScreenEffects();
 
 	void ChangeRenderShader();
 	
@@ -121,7 +130,7 @@ private:
 	void setBloomParametersDynamic(); //screen Shader, not object shader so no pass needed
 	void setBloomParametersStatic();
 	
-	
+	void DrawAdvancedEffects();
 
 	GLuint cameraUBO;
 	GLuint lightSSBO;
@@ -256,6 +265,8 @@ private:
 
 	bool bloomOn;
 	bool toneMapOn;
+
+	FinalPass switchMode;
 
 	static double msSince(Uint64 then) {
 

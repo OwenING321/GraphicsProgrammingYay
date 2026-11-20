@@ -37,6 +37,7 @@ MainGame::MainGame()
 
 
 	//turn below into struct? 
+	switchMode = FinalPass::BLOOM;
 	mode = DrawMode::CPU_UPDATE;
 	deltaSeconds = 0.0f;
 	objectCount = 100000;
@@ -105,27 +106,43 @@ void MainGame::processInput()
 			break;
 
 		case SDL_KEYDOWN:
-			if (evnt.key.keysym.sym >= SDLK_1 && evnt.key.keysym.sym <= SDLK_2 && evnt.key.keysym.sym <= SDLK_3)
-			{
-				mode = (DrawMode)(evnt.key.keysym.sym - SDLK_1 + 1);
-				LayoutGrid();
-			}
+			//if (evnt.key.keysym.sym >= SDLK_1 && evnt.key.keysym.sym <= SDLK_2 && evnt.key.keysym.sym <= SDLK_3)
+			//{
+			//	mode = (DrawMode)(evnt.key.keysym.sym - SDLK_1 + 1);
+			//	LayoutGrid();
+			//}
 
+			if (evnt.key.keysym.sym == SDLK_1)
+			{
+				switchMode = (FinalPass)1;
+			
+			}
+			if (evnt.key.keysym.sym == SDLK_2)
+			{
+				switchMode = (FinalPass)2;
+
+			}
+			if (evnt.key.keysym.sym == SDLK_3)
+			{
+				switchMode = (FinalPass)3;
+
+			}
+		
 			if (evnt.key.keysym.sym == SDLK_t)
 			{
 				terrainOn = !terrainOn;
 			}
 
-			if (evnt.key.keysym.sym == SDLK_b)
-			{
-				bloomOn = !bloomOn;
-			}
+			//if (evnt.key.keysym.sym == SDLK_b)
+			//{
+			//	bloomOn = !bloomOn;
+			//}
 			if (evnt.key.keysym.sym == SDLK_m)
 			{
 				
 				msaaOn = !msaaOn;
 			}
-			if (evnt.key.keysym.sym == SDLK_t)
+			if (evnt.key.keysym.sym == SDLK_n)
 			{
 
 				toneMapOn = !toneMapOn;
@@ -399,7 +416,7 @@ void MainGame::initGPUBuffers()
 	planetShader.LinkUniforms();
 	objectShader.LinkUniforms();
 	bloomComputeShader.LinkUniforms();
-
+	setBloomParametersStatic();
 
 	//LAB NON-FILTERED 
 	moveTimeLoc = glGetUniformLocation(moveShader->ID(), "time");
@@ -776,14 +793,15 @@ void MainGame::drawGame()
 
 	Uint64 submitStart = SDL_GetPerformanceCounter();
 
-	if (msaaOn) 
-		msaaFBO.BindFBO();
-	
-	if (toneMapOn) 
-		sceneFBO.BindFBO();
-	
-	
 
+	if (msaaOn)
+	{
+		msaaFBO.BindFBO();
+	}
+	else
+	{
+		sceneFBO.BindFBO();
+	}
 
 	skybox.draw(&myCamera); //draw skybox
 
@@ -803,7 +821,7 @@ void MainGame::drawGame()
 	DrawObjects(planet, myCamera);
 	DrawObjects(sun, myCamera); //draw monkey
 
-	if (msaaOn)
+	if (msaaOn) //press M
 	{
 		msaaFBO.UnbindFBO();
 		glBlitNamedFramebuffer(msaaFBO.GetFrameBuffer(), sceneFBO.GetFrameBuffer(), 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, 0, 0, SCREEN_WIDTH, SCREEN_HEIGHT, GL_COLOR_BUFFER_BIT, GL_NEAREST);
@@ -814,12 +832,12 @@ void MainGame::drawGame()
 	}
 
 
-	
-
-
-	DispatchBloom();
-	//RenderFBO();
-	//RenderBloom();
+	switch (switchMode)
+	{
+	case FinalPass::BLOOM: DrawBloom(); break;
+	case FinalPass::ADVEFFECTS: DrawAdvancedEffects(); break;
+	case FinalPass::EFFECTS: DrawScreenEffects(); break;
+	}
 	
 
 	Uint64 t1 = SDL_GetPerformanceCounter();
@@ -829,8 +847,6 @@ void MainGame::drawGame()
 	//DrawInstanced(thousandBalls);
 
 	
-
-	DrawToneMap();
 	submitMsTotal += msSince(t1);
 	EndTimer();
 
@@ -849,26 +865,17 @@ void MainGame::DrawTerrain() {
 	terrainMesh->draw();
 }
 
-void MainGame::DrawToneMap() 
+
+void MainGame::DrawAdvancedEffects()
 {
-	
 
 	glBindFramebuffer(GL_FRAMEBUFFER, 0);   // the window
 	glDisable(GL_DEPTH_TEST);               // one flat triangle has nothing to be in front of
-	
+
 	Shader* shader = RenderShaders[renderCounter];
-	
 
-
-	bloomCombineShader->Bind();
-	bloomCombineShader->setInt("screenTexture", 0); //link screen  = 0
-	bloomCombineShader->setInt("bloomTexture", 1); //link bloom  = 1
-	bloomCombineShader->setBool("isBloomEnabled", bloomOn);
-
-
-	FBOShaders[FBOshaderCounter]->Bind();
-	FBOShaders[FBOshaderCounter]->setFloat("time", counter); //Linked screen shake
 	shader->Bind();
+
 	if (shader == toneMapShader)
 	{
 		glBindTextureUnit(0, sceneFBO.GetColourTexture());   // 0, "binding = 0" in tonemap.frag
@@ -878,15 +885,52 @@ void MainGame::DrawToneMap()
 	glBindVertexArray(sceneFBO.quadVAO);
 	glBindTexture(GL_TEXTURE_2D, sceneFBO.GetColourTexture());
 
-	glActiveTexture(GL_TEXTURE1);
-	glBindTexture(GL_TEXTURE_2D, sceneFBO.GetBloomTexture()); //add bloom mask on top w/ bloomCombine.frag
-
 	//glBindVertexArray(emptyVAO);
 
 	glDrawArrays(GL_TRIANGLES, 0, 6);
 	glEnable(GL_DEPTH_TEST);
+}
+
+void MainGame::DrawBloom()
+{
+	DispatchBloom();
+
+	glBindFramebuffer(GL_FRAMEBUFFER, 0);   // the window
+	glDisable(GL_DEPTH_TEST);               // one flat triangle has nothing to be in front of
+
+	bloomCombineShader->Bind();
+	bloomCombineShader->setInt("screenTexture", 0); //link screen  = 0
+	bloomCombineShader->setInt("bloomTexture", 1); //link bloom  = 1
+	bloomCombineShader->setBool("isBloomEnabled", bloomOn);
+
+	glActiveTexture(GL_TEXTURE0);
+	glBindVertexArray(sceneFBO.quadVAO);
+	glBindTexture(GL_TEXTURE_2D, sceneFBO.GetColourTexture());
+
+	glActiveTexture(GL_TEXTURE1);
+	glBindTexture(GL_TEXTURE_2D, sceneFBO.GetBloomTexture()); //add bloom mask on top w/ bloomCombine.frag
+
+	glDrawArrays(GL_TRIANGLES, 0, 6);
+	glEnable(GL_DEPTH_TEST);
+}
+
+void MainGame::DrawScreenEffects() {
+
+	glBindFramebuffer(GL_FRAMEBUFFER, 0);   // the window
+	glDisable(GL_DEPTH_TEST); 
+	
+	FBOShaders[FBOshaderCounter]->Bind();
+	FBOShaders[FBOshaderCounter]->setFloat("time", counter); //Linked screen shake
+
+	glBindVertexArray(sceneFBO.quadVAO);
+	glBindTexture(GL_TEXTURE_2D, sceneFBO.GetColourTexture());
+
+	glDrawArrays(GL_TRIANGLES, 0, 6);
+	glEnable(GL_DEPTH_TEST);
+	
 
 }
+
 
 void MainGame::RenderFBO() {
 
@@ -1037,7 +1081,7 @@ void MainGame::DispatchMove() //GPU compute shader to move objects
 
 void MainGame::DispatchBloom()//GPU compute shader to move objects
 {
-	if (!bloomOn) return;
+	bloomOn = true;
 
 	glBindImageTexture(0, bloomData.screenTexture, 0, GL_FALSE, 0, GL_READ_ONLY, GL_RGBA16F); // read scene texture
 	glBindImageTexture(1, bloomData.bloomTexture, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_RGBA16F); //write scene w/ bloom
