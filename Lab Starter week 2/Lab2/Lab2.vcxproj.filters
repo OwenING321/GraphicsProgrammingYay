@@ -63,6 +63,15 @@
     <ClCompile Include="PlanetShader.cpp">
       <Filter>Source Files\Shaders</Filter>
     </ClCompile>
+    <ClCompile Include="gBuffer.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="GeoShader.cpp">
+      <Filter>Source Files\Shaders</Filter>
+    </ClCompile>
+    <ClCompile Include="DeferredLighting.cpp">
+      <Filter>Source Files\Shaders</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="MainGame.h">
@@ -113,8 +122,17 @@
     <ClInclude Include="BloomShader.h">
       <Filter>Header Files\Shaders</Filter>
     </ClInclude>
-    <ClInclude Include="ObjectShader.h">
+    <ClInclude Include="gBuffer.h">
       <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="GeoShader.h">
+      <Filter>Header Files\Shaders</Filter>
+    </ClInclude>
+    <ClInclude Include="ObjectShader.h">
+      <Filter>Header Files\Shaders</Filter>
+    </ClInclude>
+    <ClInclude Include="DeferredLighting.h">
+      <Filter>Header Files\Shaders</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>
@@ -242,6 +260,15 @@
       <Filter>Resource Files</Filter>
     </None>
     <None Include="..\res\FBOglowShader.vert">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="..\res\GeoPass.frag">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="..\res\GeoPass.vert">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="..\res\DeferredLighting.frag">
       <Filter>Resource Files</Filter>
     </None>
   </ItemGroup>

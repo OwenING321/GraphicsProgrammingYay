@@ -42,7 +42,7 @@ void FBO::CreateColorTexture()
 
 	glGenTextures(1, &colourTexture);
 	glBindTexture(GL_TEXTURE_2D, colourTexture);
-	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, 1024, 768, 0, GL_RGBA, GL_FLOAT, NULL);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, display.getWidth(), display.getHeight(), 0, GL_RGBA, GL_FLOAT, NULL);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, colourTexture, 0); //attach Color buffer to frame buffer
@@ -51,7 +51,7 @@ void FBO::CreateBloomTexture()
 {
 	glGenTextures(1, &bloomTexture);
 	glBindTexture(GL_TEXTURE_2D, bloomTexture);
-	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, 1024, 768, 0, GL_RGBA, GL_FLOAT, NULL);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, display.getWidth(), display.getHeight(), 0, GL_RGBA, GL_FLOAT, NULL);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
 	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT1, GL_TEXTURE_2D, bloomTexture, 0); //attach Bloom buffer to frame buffer
@@ -61,7 +61,7 @@ void FBO::CreateDepthBuffer()
 {
 	glGenRenderbuffers(1, &depthStencilRBO);
 	glBindRenderbuffer(GL_RENDERBUFFER, depthStencilRBO);
-	glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, 1024, 768);
+	glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH24_STENCIL8, display.getWidth(), display.getHeight());
 	glBindRenderbuffer(GL_RENDERBUFFER, 0);
 	glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_STENCIL_ATTACHMENT, GL_RENDERBUFFER, depthStencilRBO); //Attach depth and stencil
 }
@@ -73,7 +73,7 @@ void FBO::CreateMSAAColourBuffer()
 
 	glBindRenderbuffer(GL_RENDERBUFFER,colourRenderbuffer);
 
-	glRenderbufferStorageMultisample(GL_RENDERBUFFER,4,GL_RGBA16F,SCREEN_WIDTH,SCREEN_HEIGHT);
+	glRenderbufferStorageMultisample(GL_RENDERBUFFER,4,GL_RGBA16F, display.getWidth(), display.getHeight());
 
 	glFramebufferRenderbuffer(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_RENDERBUFFER,colourRenderbuffer);
 }
@@ -84,7 +84,7 @@ void FBO::CreateMSAADepthBuffer()
 
 	glBindRenderbuffer(GL_RENDERBUFFER, depthRenderBuffer);
 
-	glRenderbufferStorageMultisample(GL_RENDERBUFFER, 4, GL_DEPTH_COMPONENT24, SCREEN_WIDTH, SCREEN_HEIGHT);
+	glRenderbufferStorageMultisample(GL_RENDERBUFFER, 4, GL_DEPTH_COMPONENT24, display.getWidth(), display.getHeight());
 
 	glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depthRenderBuffer);
 }

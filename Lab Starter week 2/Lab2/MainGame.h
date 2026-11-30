@@ -10,11 +10,13 @@
 #include "SkyBox.h"
 #include "GameObject.h"
 #include "FBO.h"
+#include "gBuffer.h"
 #include "MACROS.h"
 #include "PlanetShader.h"
 #include "BloomShader.h"
 #include "ObjectShader.h"
-
+#include "GeoShader.h"
+#include "DeferredLighting.h"
 
 enum class GameState{PLAY, EXIT};
 
@@ -52,7 +54,8 @@ enum class FinalPass
 {
 	BLOOM = 1, 
 	EFFECTS = 2,
-	ADVEFFECTS = 3
+	ADVEFFECTS = 3,
+	GEOMETRY = 4
 };
 
 class MainGame
@@ -126,11 +129,19 @@ private:
 	void setObjectParametersStatic(const GameObject& obj);
 	void setPlanetParametersStatic(const GameObject& obj);
 	void setPlanetParametersDynamic(const GameObject& obj);
-
+	void setGeoParametersDynamic(const GameObject& obj);
+	void setGeoParametersStatic();
 	void setBloomParametersDynamic(); //screen Shader, not object shader so no pass needed
 	void setBloomParametersStatic();
 	
+	void setDeferredLightParametersDynamic();
+	void setDeferredLightParametersStatic();
+	
 	void DrawAdvancedEffects();
+	void DeferredGeometryPass();
+	void DeferredLightPass();
+	
+	void RenderDeferredScene();
 
 	GLuint cameraUBO;
 	GLuint lightSSBO;
@@ -187,6 +198,12 @@ private:
 	ObjectShader objectShader;
 	ObjectShaderData objectData;
 
+	GeoShader geoPassShader;
+	GeoShaderData geoData;
+
+	DeferredLighting lightPassShader;
+	LightingShaderData lightData;
+
 	Shader* terrainShader;
 
 	Shader* drawTerrainShader;
@@ -196,6 +213,7 @@ private:
 	Transform transform;
 
 	Shader* toneMapShader;
+	
 
 	//FBO
 
@@ -211,9 +229,7 @@ private:
 
 	glm::vec3 sunPos =
 	{
-		-49.0f,
-		21.0f,
-		-31.0f
+		0.0f,0.0f,0.0f
 	};
 
 	glm::vec3 sunPosXchanger = glm::vec3(1, 0, 0);
@@ -255,14 +271,16 @@ private:
 	GLint terrainTimeLoc;
 	FBO sceneFBO;
 	FBO msaaFBO;
+	gBuffer GBuffer;
 	bool msaaOn = false;
 
 	GLuint emptyVAO;
 	GLuint exposureLoc;
 	int toneMapExposure = 1;
 
+	glm::vec3 sunLightColor = glm::vec3(1.0, 0.929, 0.141); 
 	
-
+	bool gBufferOn;
 	bool bloomOn;
 	bool toneMapOn;
 

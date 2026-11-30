@@ -3,7 +3,7 @@
 #include <GL/glew.h>
 #include <glm/glm.hpp>
 #include <iostream>
-
+#include "Display.h"
 
 class FBO
 {
@@ -43,7 +43,7 @@ private:
 	void CreateMSAAColourBuffer();
 	void CreateMSAADepthBuffer();
 
-
+	Display display;
 
 };
 

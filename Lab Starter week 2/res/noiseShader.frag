@@ -45,8 +45,6 @@ void main() {
 
   vec3 lighting = (ambient + diffuse);
 
-  vec4 noise = texture(noiseTexture, vs_In.tC); // noise texture
-
   float rimFactor = 1.0 - max(dot(viewDir, fragNormal), 0.0);
 
   float rim = pow(
@@ -57,20 +55,23 @@ void main() {
 
   float atmosphere = rim * pow(sunFacing, 0.5); // pow makes glow spread further
 
+  // NOISE
+  vec4 noise = texture(noiseTexture, vs_In.tC); // noise texture
+
   vec2 T1 =
-      vs_In.tC + vec2(1.5, -1.5) * 0.1 * time; // "time" 'animates' the texture
+      vs_In.tC + vec2(1.5, -1.5) * 0.2 * time; // "time" 'animates' the texture
   vec2 T2 = vs_In.tC + vec2(-0.5, 2.0) * 0.05 * time; // as above
 
-  T1.x += noise.x * 1; // offset change these 4 values to see the change in
+  T1.x += noise.x * 8; // offset change these 4 values to see the change in
   T1.y += noise.y * 2;
 
-  T2.x -= noise.y * 2;   // this just offsets the texture coordinates
+  T2.x -= noise.y * 0.8; // this just offsets the texture coordinates
   T2.y += noise.z * 0.8; // but allows us to offset y&z in opposite directions
 
   float p = texture(noiseTexture, T1).r; // get the alpha from the noise texture
 
-  vec4 color =
-      texture(lavaTexture, T2); // coloured texture offset can here or above
+  vec4 color = texture(lavaTexture,
+                       T1); // coloured texture offset can here or above
 
   vec4 temp = color * (vec4(p) * 1.5) + color; // add/remove the last colour //
 
@@ -98,7 +99,12 @@ void main() {
   float dist = length(camPos - vs_In.fragPos); // absolute value
   float fogFactor = clamp((maxDist - dist) / (maxDist - minDist), 0, 1);
 
+  // FragColour = vec4(noise.rgb, 1.0);
+
   FragColour = mix(vec4(fogColor, FragColour.w), FragColour, fogFactor);
+
+  // FragColour = vec4(fragNormal * 0.5 + 0.5, 1.0); //testing  if normals and
+  // positions are okay
 }
 
 // A quad with the texture coordinates 0,0 on the one corner and 2,2 on the

@@ -17,4 +17,6 @@ void main() {
   }
   FragColor =
       vec4(screen + bloom, 1.0); // Combine the screen and bloom textures
+
+  // FragColor = vec4(screen, 1.0); // Combine the screen and bloom textures
 }
