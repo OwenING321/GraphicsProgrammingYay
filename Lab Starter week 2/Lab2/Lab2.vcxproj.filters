@@ -271,6 +271,24 @@
     <None Include="..\res\DeferredLighting.frag">
       <Filter>Resource Files</Filter>
     </None>
+    <None Include="..\res\planetShaderDeferred.frag">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="..\res\planetShaderDeferred.vert">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="..\res\sunLightingDeferred.frag">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="..\res\sunLightingDeferred.vert">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="..\res\PlanetGeoPass.frag">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="..\res\PlanetGeoPass.vert">
+      <Filter>Resource Files</Filter>
+    </None>
   </ItemGroup>
   <ItemGroup>
     <Object Include="..\res\monkey3.obj">

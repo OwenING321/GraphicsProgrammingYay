@@ -142,6 +142,10 @@
     <None Include="..\res\noiseShader.vert" />
     <None Include="..\res\object.frag" />
     <None Include="..\res\object.vert" />
+    <None Include="..\res\PlanetGeoPass.frag" />
+    <None Include="..\res\PlanetGeoPass.vert" />
+    <None Include="..\res\planetShaderDeferred.frag" />
+    <None Include="..\res\planetShaderDeferred.vert" />
     <None Include="..\res\shader.frag" />
     <None Include="..\res\shader.vert" />
     <None Include="..\res\shaderGeoText.frag" />
@@ -153,6 +157,8 @@
     <None Include="..\res\shaderSkybox.vert" />
     <None Include="..\res\sunLighting.frag" />
     <None Include="..\res\sunLighting.vert" />
+    <None Include="..\res\sunLightingDeferred.frag" />
+    <None Include="..\res\sunLightingDeferred.vert" />
     <None Include="..\res\terrain.comp" />
     <None Include="..\res\terrain.vert" />
     <None Include="..\res\tonemap.frag" />
