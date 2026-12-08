@@ -221,7 +221,7 @@ void MainGame::initSystems()
 	//SET UNIFORMS THAT DONT NEED TO BE CONSTANTLY UPDATED
 	SetStaticUniforms(sun);
 	SetStaticUniforms(planet);
-	SetStaticUniforms(thousandBalls);
+	SetStaticUniforms(shootingStars);
 
 }
 
@@ -247,7 +247,7 @@ void MainGame::initTextures() {
 	whiteTexture = new Texture();
 	whiteTexture->init("..\\res\\white.jpg");
 
-
+	skyBoxTexture = new Texture();
 	
 	vector<std::string> faces
 	{
@@ -267,7 +267,7 @@ void MainGame::initTextures() {
 		"..\\res\\SkyboxSpace\\space_front.png",
 		"..\\res\\SkyboxSpace\\space_back.png"
 	};
-
+	
 	skybox.init(spaceFace);
 }
 
@@ -394,6 +394,10 @@ void MainGame::initObjects() {
 	thousandBalls.mesh->loadModel("..\\res\\ball.obj");
 	thousandBalls.shader = &objectShader;
 
+	shootingStars.mesh = new Mesh();
+	shootingStars.mesh->loadModel("..\\res\\ball.obj");
+	shootingStars.shader = &geoPassShader;
+
 	InstancedObject.mesh = new Mesh();
 	InstancedObject.mesh->loadModel("..\\res\\ball.obj");
 	InstancedObject.shader = instancedShader;
@@ -436,8 +440,9 @@ void MainGame::initGPUBuffers()
 	
 	planetGeoPass.LinkUniforms();
 	sunGeoPass.LinkUniforms();
-	deferredLightPass.LinkUniforms();
+
 	deferredLightPass.Bind();
+	deferredLightPass.LinkUniforms();
 
 	setGeoParametersStatic();
 	setDeferredLightParametersStatic();
@@ -469,8 +474,6 @@ void MainGame::initGPUBuffers()
 	exposureLoc = glGetUniformLocation(toneMapShader->ID(), "exposure");
 
 	initTerrain();
-
-
 
 }
 
@@ -751,21 +754,14 @@ void MainGame::setDeferredLightParametersDynamic() //CURRENTLY NOT DOING ANYTHIN
 
 void MainGame::setDeferredLightParametersStatic()
 {
-	//lightPassShader.setInt("gPosition", 0);
-	//lightPassShader.setInt("gNormal", 1);
-	//lightPassShader.setInt("gAlbedoSpec", 2);
-
-	//lightData.ambient = 0.05f;
-	//lightData.shininess = 32.0f;
-	//lightData.specularStrength = 0.25f;
-
-	//lightPassShader.GetShaderData(lightData);
-
-	//Planet Light Pass ->
+	
 	deferredLightPass.setInt("gPosition", 0);
 	deferredLightPass.setInt("gNormal", 1);
 	deferredLightPass.setInt("gAlbedoSpec", 2);
 	deferredLightPass.setInt("gEmission", 3);
+	deferredLightPass.setInt("gDepth", 4);
+
+	deferredLightPass.setInt("skyBox", 5);
 
 	deferredLightPassData.lightCount = lightCount;
 	deferredLightPassData.ambient = 0.05f;
@@ -918,7 +914,7 @@ void MainGame::drawGame()
 		sceneFBO.BindFBO();
 	}
 
-	skybox.draw(&myCamera); //draw skybox
+	
 
 	glViewport(0, _gameDisplay->getHeight() - 600, 200, 200); //FBO screen
 	monkey.shader = geoShader; //overwrites initGameObject
@@ -939,9 +935,11 @@ void MainGame::drawGame()
 	}
 	else
 	{
+		skybox.draw(&myCamera); //draw skybox
 		DrawObjects(planet, myCamera);
 		DrawObjects(sun, myCamera);
 	}
+	
 
 	if (msaaOn) //press M
 	{
@@ -966,8 +964,7 @@ void MainGame::drawGame()
 	if (mode == DrawMode::CPU_UPDATE)
 		UploadTransforms();
 	
-	//DrawInstanced(thousandBalls);
-
+	//DrawInstanced(shootingStars);
 	
 	submitMsTotal += msSince(t1);
 	EndTimer();
@@ -1055,7 +1052,7 @@ void MainGame::DeferredLightPass()
 	glDisable(GL_DEPTH_TEST);
 
 	deferredLightPass.Bind();
-	setDeferredLightParametersDynamic();
+
 	//bind all data
 
 	glActiveTexture(GL_TEXTURE0); 
@@ -1066,7 +1063,12 @@ void MainGame::DeferredLightPass()
 	glBindTexture(GL_TEXTURE_2D, GBuffer.gAlbedoSpec);
 	glActiveTexture(GL_TEXTURE3);
 	glBindTexture(GL_TEXTURE_2D, GBuffer.gEmission);
-	//setDeferredLightParametersDynamic();
+	glActiveTexture(GL_TEXTURE4);
+	glBindTexture(GL_TEXTURE_2D, GBuffer.gDepth);
+	glActiveTexture(GL_TEXTURE5);
+	glBindTexture(GL_TEXTURE_CUBE_MAP, skybox.GetTextureID());
+
+	setDeferredLightParametersDynamic();
 
 	glBindVertexArray(sceneFBO.quadVAO);
 	glDrawArrays(GL_TRIANGLES, 0, 6);

@@ -29,6 +29,7 @@ public:
 		GLint gPositionLoc;
 		GLint gAlbedoLoc;
 		GLint gEmissionLoc;
+		GLint gDepthLoc;
 
 		GLint ambientLoc;
 		GLint shininessLoc;

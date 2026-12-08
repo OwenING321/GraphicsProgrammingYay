@@ -39,9 +39,12 @@ uniform sampler2D gNormal;
 uniform sampler2D gPosition;
 uniform sampler2D gAlbedoSpec;
 uniform sampler2D gEmission;
+uniform sampler2D gDepth;
 
 in vec2 TexCoords;
 out vec4 FragColour;
+
+uniform samplerCube skyBox;
 
 uniform float AMBIENT; // ambient light - dark side isnt completely dark
 uniform float SHININESS;
@@ -58,8 +61,14 @@ void main() {
   vec3 viewDir = normalize(cam.cameraPos - worldPos);
   vec3 sunPos = lights[0].position.xyz;
   vec3 sunDir = normalize(sunPos - worldPos);
-
   vec3 emission = texture(gEmission, TexCoords).rgb;
+  float depth = texture(gDepth, TexCoords).r;
+
+  if (depth > 0.99999) {
+    FragColour = texture(skyBox, normalize(vec3(TexCoords, 1.0)));
+    return;
+  }
+
   // sun Dir is the deferred lights
   float specular = texture(gAlbedoSpec, TexCoords).a;
 
@@ -74,6 +83,8 @@ void main() {
   // pow makes glow spread further
 
   vec3 atmosphereGlow = atmosphere * atmosphereColor * rimLightIntensity;
+
+  // emission += atmosphereColor * 0.10;
 
   vec3 result = AMBIENT * albedo;
 

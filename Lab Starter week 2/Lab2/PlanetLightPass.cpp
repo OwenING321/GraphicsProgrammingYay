@@ -23,6 +23,11 @@ void DeferredLightPassShader::LinkUniforms()
 		<< std::endl;
 
 	uniforms.gEmissionLoc = glGetUniformLocation(ID(), "gEmission");
+
+	uniforms.gDepthLoc = glGetUniformLocation(ID(), "gDepth");
+	std::cout << "depth: "
+		<< uniforms.gDepthLoc
+		<< std::endl;
 	uniforms.ambientLoc = glGetUniformLocation(ID(), "AMBIENT");
 	uniforms.shininessLoc = glGetUniformLocation(ID(), "SHININESS");
 	
@@ -41,6 +46,7 @@ void DeferredLightPassShader::GetShaderData(const DeferredLightPassData& data)
 	glUniform1i(uniforms.gNormalLoc, 1);
 	glUniform1i(uniforms.gAlbedoLoc, 2);
 	glUniform1i(uniforms.gEmissionLoc, 3);
+	glUniform1i(uniforms.gDepthLoc, 4);
 
 	glUniform1i(uniforms.lightCountLoc, data.lightCount);
 
@@ -52,6 +58,5 @@ void DeferredLightPassShader::GetShaderData(const DeferredLightPassData& data)
 	glUniform1f(uniforms.rimLightIntensityLoc, data.rimLightIntensity);
 
 	glUniform3fv(uniforms.atmosphereColorLoc, 1, glm::value_ptr(data.atmosphereColor));
-
 
 }

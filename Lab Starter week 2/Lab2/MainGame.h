@@ -170,6 +170,7 @@ private:
 
 	GameObject InstancedObject;
 	GameObject thousandBalls;
+	GameObject shootingStars;
 
 	Camera myCamera;
 	Camera fboCamera;
@@ -181,6 +182,7 @@ private:
 	Texture* lavaTexture;
 	Texture* noiseTexture;
 	Texture* whiteTexture;
+	Texture* skyBoxTexture;
 
 	Shader* ADS;
 	Shader* eMapShader;
