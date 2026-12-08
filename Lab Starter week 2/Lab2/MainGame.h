@@ -16,7 +16,9 @@
 #include "BloomShader.h"
 #include "ObjectShader.h"
 #include "GeoShader.h"
-#include "DeferredLighting.h"
+#include "PlanetGeoPass.h"
+#include "PlanetLightPass.h"
+#include "SunGeoPass.h"
 
 enum class GameState{PLAY, EXIT};
 
@@ -52,6 +54,7 @@ enum class DrawMode
 
 enum class FinalPass
 {
+	NONE = 0,
 	BLOOM = 1, 
 	EFFECTS = 2,
 	ADVEFFECTS = 3,
@@ -133,15 +136,17 @@ private:
 	void setGeoParametersStatic();
 	void setBloomParametersDynamic(); //screen Shader, not object shader so no pass needed
 	void setBloomParametersStatic();
-	
 	void setDeferredLightParametersDynamic();
+	//void setDeferredLightParametersDynamic();
 	void setDeferredLightParametersStatic();
 	
 	void DrawAdvancedEffects();
+
+	void RenderDeferredScene();
+
 	void DeferredGeometryPass();
 	void DeferredLightPass();
-	
-	void RenderDeferredScene();
+	void DrawDeferredObject(const GameObject& obj, Shader& shader);
 
 	GLuint cameraUBO;
 	GLuint lightSSBO;
@@ -157,6 +162,7 @@ private:
 	GameObject monkey;
 	GameObject ball;
 	GameObject sun;
+	GameObject lightMarker;
 	GameObject moon;
 	GameObject planet;
 	GameObject otherPlanet;
@@ -198,11 +204,21 @@ private:
 	ObjectShader objectShader;
 	ObjectShaderData objectData;
 
-	GeoShader geoPassShader;
+	//Deferred Rendering Shaders ->
+	GeoShader geoPassShader; 
 	GeoShaderData geoData;
 
-	DeferredLighting lightPassShader;
-	LightingShaderData lightData;
+	//Deferred Light Pass
+	DeferredLightPassShader deferredLightPass;
+	DeferredLightPassData deferredLightPassData;
+
+	//Planet Deferred Shaders ->
+	PlanetGeoPass planetGeoPass;
+	PlanetGeoPassData planetGeoPassData;
+	//Sun Deferred Shader ->
+	SunGeoPass sunGeoPass;
+	SunGeoPassData sunGeoPassData;
+	
 
 	Shader* terrainShader;
 

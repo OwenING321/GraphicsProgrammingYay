@@ -24,7 +24,7 @@ public:
 
 	void LinkUniforms() override;
 	void GetShaderData(const GeoShaderData& data);
-	void DispatchBloom(const GeoShaderData& data);
+
 
 private:
 

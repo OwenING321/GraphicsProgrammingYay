@@ -21,7 +21,7 @@ public:
 	//const GLuint GetFrameBuffer();
 
 	unsigned int gBuffer;
-	unsigned int gPosition, gNormal, gAlbedoSpec, gDepthRBO;
+	unsigned int gPosition, gNormal, gAlbedoSpec, gDepthRBO, gEmission;
 
 private:
 
@@ -30,6 +30,7 @@ private:
 	void GenerateGbufferNormal();
 	void GenerateGbufferAlbedo();
 	void GenerateGbufferDepth();
+	void GenerateGbufferEmission();
 
 	Display display;
 	

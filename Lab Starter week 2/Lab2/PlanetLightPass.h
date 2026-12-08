@@ -6,20 +6,21 @@
 #include <GL/glew.h>
 #include <glm/glm.hpp>
 
-struct LightingShaderData {
+struct DeferredLightPassData {
 
 	float ambient;
 	float shininess;
 	float specularStrength;
-
+	float rimLightIntensity;
+	float rimThickness;
+	glm::vec3 atmosphereColor;
 	int lightCount;
 };
 
-class DeferredLighting : public Shader
+class DeferredLightPassShader : public Shader
 {
 
 public:
-
 
 	struct UniformData
 	{
@@ -27,22 +28,22 @@ public:
 		GLint gNormalLoc;
 		GLint gPositionLoc;
 		GLint gAlbedoLoc;
+		GLint gEmissionLoc;
 
 		GLint ambientLoc;
 		GLint shininessLoc;
 		GLint SpecStrLoc;
-
+		GLint rimLightIntensityLoc;//
+		GLint rimThicknessLoc; //
+		GLint atmosphereColorLoc;
 		GLint lightCountLoc;
 	};
 
 	void LinkUniforms() override;
-	void GetShaderData(const LightingShaderData& data);
-	void DispatchBloom(const LightingShaderData& data);
+	void GetShaderData(const DeferredLightPassData& data);
+	
 
 private:
-
 	UniformData uniforms;
-
-
 };
 

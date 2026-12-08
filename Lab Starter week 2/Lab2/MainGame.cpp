@@ -114,6 +114,7 @@ void MainGame::processInput()
 
 			if (evnt.key.keysym.sym == SDLK_1)
 			{
+		
 				switchMode = (FinalPass)1;
 			
 			}
@@ -124,6 +125,7 @@ void MainGame::processInput()
 			}
 			if (evnt.key.keysym.sym == SDLK_3)
 			{
+				toneMapExposure = 1.0f;
 				switchMode = (FinalPass)3;
 
 			}
@@ -326,13 +328,14 @@ void MainGame::initShaders() {
 	toneMapShader->init("..\\res\\tonemap.vert", "..\\res\\tonemap.frag");
 
 	//OWN SHADER CLASSES
-
+	bloomComputeShader.initCompute("..\\res\\bloom.comp");
 	planetShader.init("..\\res\\noiseShader.vert", "..\\res\\noiseShader.frag");
 	objectShader.init("..\\res\\object.vert", "..\\res\\object.frag");
 	geoPassShader.init("..\\res\\object.vert", "..\\res\\GeoPass.frag");
-	lightPassShader.init("..\\res\\FBOShader.vert", "..\\res\\DeferredLighting.frag");
-	bloomComputeShader.initCompute("..\\res\\bloom.comp");
+	planetGeoPass.init("..\\res\\object.vert", "..\\res\\PlanetGeoPass.frag");
+	sunGeoPass.init("..\\res\\object.vert", "..\\res\\SunGeoPass.frag");
 
+	deferredLightPass.init("..\\res\\FBOShader.vert", "..\\res\\DeferredLightingPass.frag");
 	//obj shaders
 	shaders.push_back(ADS);
 	shaders.push_back(geoShader);
@@ -380,6 +383,10 @@ void MainGame::initObjects() {
 	sun.diffuse = lavaTexture;
 	sun.transform.SetPos(sunPos);
 
+	lightMarker.mesh = new Mesh();
+	lightMarker.mesh->loadModel("..\\res\\ball.obj");
+	lightMarker.shader = sunShader;
+	lightMarker.transform.SetScale(glm::vec3(2.0f));
 
 	//Lab 8
 
@@ -427,8 +434,10 @@ void MainGame::initGPUBuffers()
 	bloomComputeShader.LinkUniforms();
 	geoPassShader.LinkUniforms();
 	
-	lightPassShader.LinkUniforms();
-	lightPassShader.Bind();
+	planetGeoPass.LinkUniforms();
+	sunGeoPass.LinkUniforms();
+	deferredLightPass.LinkUniforms();
+	deferredLightPass.Bind();
 
 	setGeoParametersStatic();
 	setDeferredLightParametersStatic();
@@ -645,8 +654,8 @@ void MainGame::setPlanetParametersStatic(const GameObject& obj)
 {
 	
 	planetData.planetColor = glm::vec3(1.00, 0.75f, 0.30f);
-	planetData.rimLightIntensity = 8.4;
-	planetData.rimThickness = 7.0;
+	planetData.rimLightIntensity = 8.4; 
+	planetData.rimThickness = 2.0;
 	planetData.fogDensity = 1.3f;
 	planetData.fogColor = glm::vec3(0.2f, 0.0f, 0.4f);
 	planetData.maxDist = 85.0f;
@@ -687,35 +696,87 @@ void MainGame::setObjectParametersStatic(const GameObject& obj)
 }
 void MainGame::setGeoParametersDynamic(const GameObject& obj)
 {
+	lavaTexture->Bind(0);
+	noiseTexture->Bind(1);
+
 	glm::mat4 modelMatrix = obj.transform.GetModel();
 	geoData.model = modelMatrix;
 
 	geoPassShader.GetShaderData(geoData);
+
+	//PlanetGeoShader ->
+
+	planetGeoPassData.model = modelMatrix;
+	planetGeoPassData.camPos = myCamera.getPos();
+	planetGeoPassData.time = counter / 10.0f;
+
+	planetGeoPass.GetShaderData(planetGeoPassData);
+
+	sunGeoPassData.model = modelMatrix;
+	sunGeoPass.GetShaderData(sunGeoPassData);
+
+	
 }
 void MainGame::setGeoParametersStatic()
 {
+	//Default Geo Pass->
+
 	geoPassShader.setInt("lavaTexture", 0);
 	geoPassShader.GetShaderData(geoData);
+
+	//Planet Geometry Pass  ->
+
+	planetGeoPass.setInt("lavaTexture", 0);
+	planetGeoPass.setInt("noiseTexture", 1);
+
+	planetGeoPassData.fogColor = glm::vec3(0.2f, 0.0f, 0.4f);
+	planetGeoPassData.maxDist = 85.0f;
+	planetGeoPassData.minDist = 0.0f;
+
+	planetGeoPass.GetShaderData(planetGeoPassData);
+
+	//Sun Geo Pass ->
+
+	sunGeoPass.setInt("sunTexture", 0);
+	sunGeoPassData.glowIntensity = 5.0f;
+
+	sunGeoPass.GetShaderData(sunGeoPassData);
 }
 
 void MainGame::setDeferredLightParametersDynamic() //CURRENTLY NOT DOING ANYTHING - DELETE BEFORE SUBMITTING
 {
-	lightData.lightCount = lightCount;
-	lightPassShader.GetShaderData(lightData);
+	deferredLightPassData.lightCount = lightCount;
+	deferredLightPass.GetShaderData(deferredLightPassData);
 }
 
 void MainGame::setDeferredLightParametersStatic()
 {
-	lightPassShader.setInt("gPosition", 0);
-	lightPassShader.setInt("gNormal", 1);
-	lightPassShader.setInt("gAlbedoSpec", 2);
+	//lightPassShader.setInt("gPosition", 0);
+	//lightPassShader.setInt("gNormal", 1);
+	//lightPassShader.setInt("gAlbedoSpec", 2);
 
-	lightData.ambient = 0.05f;
-	lightData.shininess = 32.0f;
-	lightData.specularStrength = 0.25f;
-	
+	//lightData.ambient = 0.05f;
+	//lightData.shininess = 32.0f;
+	//lightData.specularStrength = 0.25f;
 
-	lightPassShader.GetShaderData(lightData);
+	//lightPassShader.GetShaderData(lightData);
+
+	//Planet Light Pass ->
+	deferredLightPass.setInt("gPosition", 0);
+	deferredLightPass.setInt("gNormal", 1);
+	deferredLightPass.setInt("gAlbedoSpec", 2);
+	deferredLightPass.setInt("gEmission", 3);
+
+	deferredLightPassData.lightCount = lightCount;
+	deferredLightPassData.ambient = 0.05f;
+	deferredLightPassData.shininess = 32.0f;
+	deferredLightPassData.specularStrength = 0.25f;
+	deferredLightPassData.rimLightIntensity = 8.4;
+	deferredLightPassData.rimThickness = 7.0;
+	deferredLightPassData.atmosphereColor = glm::vec3(0.8, 0.3, 0.4);
+
+	deferredLightPass.GetShaderData(deferredLightPassData);
+
 }
 
 
@@ -825,8 +886,8 @@ void MainGame::drawGame()
 	Uint64 t0 = SDL_GetPerformanceCounter();
 
 	GetCameraData();
-	GetLightData();
 	objTransform();
+	GetLightData();
 
 	BeginTimer(computeTimer);
 
@@ -959,25 +1020,31 @@ void MainGame::RenderDeferredScene()
 }
 
 
-void MainGame::DeferredGeometryPass()
+void MainGame::DeferredGeometryPass() //PASS THROUGH  SPECIFIC SHADER
 {
 	// Render scenes geometry data into gbuffer
 	GBuffer.BindGbuffer();
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-	geoPassShader.Bind();
-
-	lavaTexture->Bind(0); //bind texture
 
 	//Render objects in scene to gBuffer 
 
-	setGeoParametersDynamic(planet);
-	planet.mesh->draw();
-	
-	setGeoParametersDynamic(sun);
-	sun.mesh->draw();
+	DrawDeferredObject(planet, planetGeoPass);
+
+	DrawDeferredObject(sun, sunGeoPass);
+
+	lavaTexture->Bind(0); //bind texture
+
 
 	GBuffer.UnbindGbuffer();
 
+}
+
+void MainGame::DrawDeferredObject(const GameObject& obj, Shader& shader)
+{
+	shader.Bind();
+
+	setGeoParametersDynamic(obj);
+	obj.mesh->draw();
 
 }
 
@@ -987,18 +1054,19 @@ void MainGame::DeferredLightPass()
 	glBindFramebuffer(GL_FRAMEBUFFER, outputFramebuffer);
 	glDisable(GL_DEPTH_TEST);
 
-	lightPassShader.Bind();
-	
+	deferredLightPass.Bind();
+	setDeferredLightParametersDynamic();
 	//bind all data
 
-	glActiveTexture(GL_TEXTURE0);
+	glActiveTexture(GL_TEXTURE0); 
 	glBindTexture(GL_TEXTURE_2D, GBuffer.gPosition);
 	glActiveTexture(GL_TEXTURE1);
 	glBindTexture(GL_TEXTURE_2D, GBuffer.gNormal);
 	glActiveTexture(GL_TEXTURE2);
 	glBindTexture(GL_TEXTURE_2D, GBuffer.gAlbedoSpec);
-
-	setDeferredLightParametersDynamic();
+	glActiveTexture(GL_TEXTURE3);
+	glBindTexture(GL_TEXTURE_2D, GBuffer.gEmission);
+	//setDeferredLightParametersDynamic();
 
 	glBindVertexArray(sceneFBO.quadVAO);
 	glDrawArrays(GL_TRIANGLES, 0, 6);
@@ -1045,10 +1113,7 @@ void MainGame::DrawScreenEffects() {
 
 	glDrawArrays(GL_TRIANGLES, 0, 6);
 	glEnable(GL_DEPTH_TEST);
-	
-
 }
-
 
 void MainGame::RenderFBO() {
 
@@ -1290,21 +1355,25 @@ void MainGame::GetCameraData() {
 void MainGame::GetLightData() {
 
 	lightCount = 2;
+	
 
 	for (int i = 0; i < lightCount; i++) 
 	{
 		float two_pi = TWO_PI;
 		float radius = 50.0f;
-
+		glm::vec3 sunPos = *sun.transform.GetPos();
 		float angle = i * two_pi / lightCount + counter;
-		lights[i].pos = *sun.transform.GetPos(); //spawn lights on sun      lab -> //glm::vec3(cosf(angle) * 2.0f, 0.4f, sinf(angle) * 2.0f);
+	//	glm::vec3 offset(cos(angle) * 8.0f, sin(angle) * 3.0f, sin(angle) * 8.0f);
+		
+		lights[i].pos = sunPos; //spawn lights on sun      lab -> //
 		lights[i].radius = radius;
 		lights[i].color = sunLightColor;                                // lab ->  glm::vec3(0.5f + 0.5f * cosf(angle), 0.5f + 0.5f * sinf(angle), 0.5f);
 		lights[i].intensity = 24.0f / lightCount;
-
-		std::cout << "lights " << lights[i].pos.x << std::endl;
-		std::cout << "lights " << lights[i].pos.y << std::endl;
-		std::cout << "lights " << lights[i].pos.z << std::endl;
+		
+		std::cout
+			<< lights[i].pos.x << ", "
+			<< lights[i].pos.y << ", "
+			<< lights[i].pos.z << std::endl;
 	}
 
 	glNamedBufferSubData(lightSSBO, 0, lightCount * sizeof(Light), lights.data());

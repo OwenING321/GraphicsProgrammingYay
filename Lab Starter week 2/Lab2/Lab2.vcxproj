@@ -73,7 +73,6 @@
   </ItemDefinitionGroup>
   <ItemGroup>
     <ClCompile Include="BloomShader.cpp" />
-    <ClCompile Include="DeferredLighting.cpp" />
     <ClCompile Include="Display.cpp" />
     <ClCompile Include="FBO.cpp" />
     <ClCompile Include="gameObject.cpp" />
@@ -84,16 +83,18 @@
     <ClCompile Include="Mesh.cpp" />
     <ClCompile Include="ObjectShader.cpp" />
     <ClCompile Include="obj_loader.cpp" />
+    <ClCompile Include="PlanetGeoPass.cpp" />
+    <ClCompile Include="PlanetLightPass.cpp" />
     <ClCompile Include="PlanetShader.cpp" />
     <ClCompile Include="Shader.cpp" />
     <ClCompile Include="SkyBox.cpp" />
     <ClCompile Include="stb_image.c" />
+    <ClCompile Include="SunGeoPass.cpp" />
     <ClCompile Include="Texture.cpp" />
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="BloomShader.h" />
     <ClInclude Include="Camera.h" />
-    <ClInclude Include="DeferredLighting.h" />
     <ClInclude Include="Display.h" />
     <ClInclude Include="FBO.h" />
     <ClInclude Include="GameObject.h" />
@@ -104,10 +105,13 @@
     <ClInclude Include="notes.h" />
     <ClInclude Include="ObjectShader.h" />
     <ClInclude Include="obj_loader.h" />
+    <ClInclude Include="PlanetGeoPass.h" />
+    <ClInclude Include="PlanetLightPass.h" />
     <ClInclude Include="PlanetShader.h" />
     <ClInclude Include="Shader.h" />
     <ClInclude Include="SkyBox.h" />
     <ClInclude Include="stb_image.h" />
+    <ClInclude Include="SunGeoPass.h" />
     <ClInclude Include="SunShader.h" />
     <ClInclude Include="Texture.h" />
     <ClInclude Include="transform.h" />
@@ -143,9 +147,7 @@
     <None Include="..\res\object.frag" />
     <None Include="..\res\object.vert" />
     <None Include="..\res\PlanetGeoPass.frag" />
-    <None Include="..\res\PlanetGeoPass.vert" />
-    <None Include="..\res\planetShaderDeferred.frag" />
-    <None Include="..\res\planetShaderDeferred.vert" />
+    <None Include="..\res\DeferredLightingPass.frag" />
     <None Include="..\res\shader.frag" />
     <None Include="..\res\shader.vert" />
     <None Include="..\res\shaderGeoText.frag" />
@@ -155,6 +157,7 @@
     <None Include="..\res\shaderRim.vert" />
     <None Include="..\res\shaderSkybox.frag" />
     <None Include="..\res\shaderSkybox.vert" />
+    <None Include="..\res\SunGeoPass.frag" />
     <None Include="..\res\sunLighting.frag" />
     <None Include="..\res\sunLighting.vert" />
     <None Include="..\res\sunLightingDeferred.frag" />
@@ -164,6 +167,7 @@
     <None Include="..\res\tonemap.frag" />
     <None Include="..\res\tonemap.vert" />
     <None Include="MACROS.h" />
+    <None Include="SunGeoPass.frag" />
   </ItemGroup>
   <ItemGroup>
     <Object Include="..\res\monkey3.obj">

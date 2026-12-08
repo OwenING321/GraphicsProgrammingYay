@@ -7,16 +7,19 @@ void gBuffer::CreateGbuffer()
 	GenerateGbufferNormal(); //creates normal buffer 
 	GenerateGbufferAlbedo(); //creates Albedo buffer 
 	GenerateGbufferDepth();
+	GenerateGbufferEmission();
 
 	GLenum attachments[] =
 	{
-		GL_COLOR_ATTACHMENT0,
-		GL_COLOR_ATTACHMENT1,
-		GL_COLOR_ATTACHMENT2
+		GL_COLOR_ATTACHMENT0, //Position
+		GL_COLOR_ATTACHMENT1, //normal
+		GL_COLOR_ATTACHMENT2, //albedo
+		GL_COLOR_ATTACHMENT3, //emission
+
 
 	};
 
-	glDrawBuffers(3, attachments);
+	glDrawBuffers(4, attachments);
 
 	if (glCheckFramebufferStatus(GL_FRAMEBUFFER)
 		== GL_FRAMEBUFFER_COMPLETE)
@@ -69,7 +72,15 @@ void gBuffer::GenerateGbufferAlbedo()
 	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
 	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT2, GL_TEXTURE_2D, gAlbedoSpec, 0); //attach normal buffer to gbuffer
 }
-
+void gBuffer::GenerateGbufferEmission()
+{
+	glGenTextures(1, &gEmission);
+	glBindTexture(GL_TEXTURE_2D, gEmission);
+	glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA16F, display.getWidth(), display.getHeight(), 0, GL_RGBA, GL_FLOAT, NULL);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+	glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+	glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT3, GL_TEXTURE_2D, gEmission, 0); //attach emission 
+}
 void gBuffer::GenerateGbufferDepth()
 {
 	glGenRenderbuffers(1, &gDepthRBO);
@@ -79,11 +90,14 @@ void gBuffer::GenerateGbufferDepth()
 	glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, gDepthRBO); //Attach depth and stencil
 }
 
+
+
+
 void gBuffer::BindGbuffer() 
 {
 	glBindFramebuffer(GL_FRAMEBUFFER, gBuffer);
 	glEnable(GL_DEPTH_TEST);
-	glClearColor(0.5f, 0.5f, 0.5f, 0.5f);
+	glClearColor(0.0f,0.0f,0.0f, 0.0f);
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 }
 void gBuffer::UnbindGbuffer() 

@@ -69,8 +69,14 @@
     <ClCompile Include="GeoShader.cpp">
       <Filter>Source Files\Shaders</Filter>
     </ClCompile>
-    <ClCompile Include="DeferredLighting.cpp">
-      <Filter>Source Files\Shaders</Filter>
+    <ClCompile Include="PlanetGeoPass.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="PlanetLightPass.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="SunGeoPass.cpp">
+      <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -131,7 +137,13 @@
     <ClInclude Include="ObjectShader.h">
       <Filter>Header Files\Shaders</Filter>
     </ClInclude>
-    <ClInclude Include="DeferredLighting.h">
+    <ClInclude Include="PlanetGeoPass.h">
+      <Filter>Header Files\Shaders</Filter>
+    </ClInclude>
+    <ClInclude Include="PlanetLightPass.h">
+      <Filter>Header Files\Shaders</Filter>
+    </ClInclude>
+    <ClInclude Include="SunGeoPass.h">
       <Filter>Header Files\Shaders</Filter>
     </ClInclude>
   </ItemGroup>
@@ -271,12 +283,6 @@
     <None Include="..\res\DeferredLighting.frag">
       <Filter>Resource Files</Filter>
     </None>
-    <None Include="..\res\planetShaderDeferred.frag">
-      <Filter>Resource Files</Filter>
-    </None>
-    <None Include="..\res\planetShaderDeferred.vert">
-      <Filter>Resource Files</Filter>
-    </None>
     <None Include="..\res\sunLightingDeferred.frag">
       <Filter>Resource Files</Filter>
     </None>
@@ -286,7 +292,13 @@
     <None Include="..\res\PlanetGeoPass.frag">
       <Filter>Resource Files</Filter>
     </None>
-    <None Include="..\res\PlanetGeoPass.vert">
+    <None Include="..\res\DeferredLightingPass.frag">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="SunGeoPass.frag">
+      <Filter>Resource Files</Filter>
+    </None>
+    <None Include="..\res\SunGeoPass.frag">
       <Filter>Resource Files</Filter>
     </None>
   </ItemGroup>

@@ -6,7 +6,6 @@ uniform float time;
 uniform mat4 model;
 uniform float maxDist; // fog max distance
 uniform float minDist; // fog min distance
-uniform float fogDensity;
 uniform float lightStrength;
 uniform vec3 fogColor;
 uniform vec3 sunPos;
