@@ -1441,8 +1441,8 @@ void MainGame::GetCameraData() {
 void MainGame::GetLightData() {
 
 	sunlightCount = 1;
-	shootingStarCount = objectCount;
 
+	shootingStarCount = objectCount;
 
 	for (int i = 0; i < sunlightCount; i++) //The shooting star lights are done through the positionSSBO on the GPU
 	{
@@ -1454,7 +1454,7 @@ void MainGame::GetLightData() {
 		lights[i].pos = sunPos; //spawn lights on sun    
 		lights[i].radius = radius;
 		lights[i].color = sunLightColor;                              
-		lights[i].intensity = 5.0f / sunlightCount;
+		lights[i].intensity = 3.0f / sunlightCount;
 		
 
 	}
