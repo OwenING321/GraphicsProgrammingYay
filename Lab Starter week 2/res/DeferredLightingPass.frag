@@ -138,8 +138,7 @@ void main() {
     float dist = length(toLight);
 
     if (dist > lights[i].radius) {
-      atmosphereGlow =
-          vec3(0.0); // only show rim lighting if close enough to sun
+      atmosphereGlow *= 0.3; // dull the rim lighting if its far away
       continue;
     }
     vec3 L = toLight / dist;
