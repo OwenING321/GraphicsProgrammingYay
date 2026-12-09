@@ -202,7 +202,7 @@ void MainGame::initSystems()
 	initGPUBuffers();
 	
 
-	/* FOR COURSEWORK ---> */myCamera.initCamera(glm::vec3(90, -30, 0), 70.0f, (float)_gameDisplay->getWidth()/_gameDisplay->getHeight(), 0.01f, 1000.0f);
+	/* FOR COURSEWORK ---> */myCamera.initCamera(glm::vec3(90, -10, 0), 70.0f, (float)_gameDisplay->getWidth()/_gameDisplay->getHeight(), 0.01f, 1000.0f);
 	/*  LAB --->  myCamera.initCamera(glm::vec3(0.0f, 5.0f, 00.0f), 70.0f, (float)_gameDisplay->getWidth() / _gameDisplay->getHeight(), 0.01f, 1000.0f);*/
 	myCamera.setLook(glm::vec3(0.0f, 0.0f, 0.0f));
 
@@ -210,17 +210,15 @@ void MainGame::initSystems()
 	fboCamera.Pitch(90.0f);
 	LayoutGrid();
 
-
-
 	initCameraData();
 	initLightData();
-
 
 	initSceneTarget();
 
 	//SET UNIFORMS THAT DONT NEED TO BE CONSTANTLY UPDATED
 	SetStaticUniforms(sun);
 	SetStaticUniforms(planet);
+	SetStaticUniforms(hugePlanet);
 	SetStaticUniforms(shootingStars);
 
 }
@@ -376,7 +374,14 @@ void MainGame::initObjects() {
 	planet.mesh->loadModel("..\\res\\ball.obj");
 	planet.shader = &planetShader;
 	planet.diffuse = lavaTexture;
+
+	//Huge Planet
+	hugePlanet.mesh = new Mesh();
+	hugePlanet.mesh->loadModel("..\\res\\ball.obj");
+	hugePlanet.shader = &planetShader;
+	hugePlanet.diffuse = lavaTexture;
 	
+
 	//Sun
 
 	sun.mesh = new Mesh();
@@ -448,25 +453,6 @@ void MainGame::initGPUBuffers()
 	setDeferredLightParametersStatic();
 	setStarMoveParametersStatic();
 	setBloomParametersStatic();
-	//LAB NON-FILTERED 
-	moveTimeLoc = glGetUniformLocation(moveShader->ID(), "time");
-
-	moveDtLoc = glGetUniformLocation(moveShader->ID(), "dt");
-
-	moveCountLoc = glGetUniformLocation(moveShader->ID(), "objectCount");
-
-	moveHalfSideLoc = glGetUniformLocation(moveShader->ID(), "halfSide");
-
-	moveBoxHeightLoc = glGetUniformLocation(moveShader->ID(), "boxHeight");
-
-	std::cout << "time: " << moveTimeLoc << std::endl;
-	std::cout << "dt: " << moveDtLoc << std::endl;
-	std::cout << "count: " << moveCountLoc << std::endl;
-	std::cout << "halfSide: " << moveHalfSideLoc << std::endl;
-	std::cout << "boxHeight: " << moveBoxHeightLoc << std::endl;
-
-
-
 
 	bloomOn = glGetUniformLocation(bloomCombineShader->ID(), "isBloomEnabled");
 	terrainTimeLoc = glGetUniformLocation(terrainShader->ID(), "time");
@@ -591,10 +577,11 @@ void MainGame::LayoutGrid()
 
 		float offset = float(i) * 5;
 		
-		//if (scatterHeight)
-		//	y = nextRandom01(randomState) * BOX_HEIGHT;
-		
-		glm::vec4 startingPos = glm::vec4(-100.0f + offset, 200.0f, -130 - offset, 0.0f);
+		float randomY = 100.0f + nextRandom01(randomState) * 150.0f; //random starting positions to make scene look more natural 
+		float randomZ = -250.0f + nextRandom01(randomState) * 200.0f;
+		float randomX = -200.0f + nextRandom01(randomState) * 300.0f;
+
+		glm::vec4 startingPos = glm::vec4(randomX + offset, randomY, randomZ - offset, 0.0f);
 
 		positions[i] = startingPos;//set starting positions for shooting stars (top left of screen)
 
@@ -603,7 +590,8 @@ void MainGame::LayoutGrid()
 		float vx = nextVelocityComponent(randomState);
 		float vy = nextVelocityComponent(randomState);
 		float vz = nextVelocityComponent(randomState);
-		velocities[i] += glm::vec4(0, vy, 0, 0.0f);
+
+		velocities[i] += glm::vec4(vx, vy, vz, 0.0f);
 
 	}
 	// The ONLY upload of positions and velocities. After this the compute shader owns them.
@@ -669,7 +657,7 @@ void MainGame::setPlanetParametersStatic(const GameObject& obj)
 	planetData.rimThickness = 2.0;
 	planetData.fogDensity = 1.3f;
 	planetData.fogColor = glm::vec3(0.2f, 0.0f, 0.4f);
-	planetData.maxDist = 85.0f;
+	planetData.maxDist = 150.0f;
 	planetData.minDist = 0.0f;
 	planetData.lightStrength = 4;
 
@@ -998,6 +986,7 @@ void MainGame::drawGame()
 		skybox.draw(&myCamera); //draw skybox
 		//set shaders back to the forward rendered shader equivelants
 		planet.shader = &planetShader;
+		hugePlanet.shader = &planetShader;
 		sun.shader = sunShader;
 		DrawObjects(planet, myCamera);
 		DrawObjects(sun, myCamera);
@@ -1094,6 +1083,9 @@ void MainGame::DeferredGeometryPass() //PASS THROUGH  SPECIFIC SHADER
 
 	planet.shader = &planetGeoPass;
 	DrawDeferredObject(planet, planetGeoPass);
+
+	hugePlanet.shader = &planetGeoPass;
+	DrawDeferredObject(hugePlanet, planetGeoPass);
 
 	sun.shader = &sunGeoPass;
 	DrawDeferredObject(sun, sunGeoPass);
@@ -1291,10 +1283,13 @@ void MainGame::objTransform() {
 	planet.transform.SetPos(glm::vec3(cos(counter / 3) * 40.0f, 0 ,sin(counter / 3) * 40.0f));//planet.transform.SetRot(glm::vec3(0.0, counter * 0.1, 0.0));
 	planet.transform.SetScale(glm::vec3(10.0, 10.0, 10.0));
 
-	
+	hugePlanet.transform.SetPos(glm::vec3(-200.0, 130.0, 130.0));
+//	hugePlanet.transform.SetScale(glm::vec3(10.0, 10.0, 10.0));
+	hugePlanet.transform.SetScale(glm::vec3(175.0));
+
 	sun.transform.SetRot(glm::vec3(0.0, counter * 0.1, 0.0));
 	sun.transform.SetScale(glm::vec3(7.0, 7.0, 7.0));
-
+	
 
 	const glm::vec3 up(0.0f, 1.0f, 0.0f);
 	const glm::vec3 scale(0.6f);
@@ -1511,17 +1506,15 @@ void MainGame::FineTuneVariables() {
 	if (state[SDL_SCANCODE_D])  sunPos -= sunPosZchanger; //right
 
 	if (state[SDL_SCANCODE_A])  sunPos += sunPosZchanger; //left
+
 	
-	if (state[SDL_SCANCODE_UP]) planetData.rimLightIntensity += 0.05f;
+	if (state[SDL_SCANCODE_UP]) deferredLightPassData.rimLightIntensity += 0.05f;
 
-	//if (state[SDL_SCANCODE_0]) objectData.lightStrength *= 2.0f;
-	//if (state[SDL_SCANCODE_9]) objectData.lightStrength /= 2.0f;
+	if (state[SDL_SCANCODE_DOWN]) deferredLightPassData.rimLightIntensity -= 0.05f;
 
-	if (state[SDL_SCANCODE_DOWN]) planetData.rimLightIntensity -= 0.05f;
+	if (state[SDL_SCANCODE_LEFT]) deferredLightPassData.rimThickness += 0.05f;
 
-	if (state[SDL_SCANCODE_LEFT]) planetData.rimThickness += 0.05f;
-
-	if (state[SDL_SCANCODE_RIGHT]) planetData.rimThickness -= 0.05f;
+	if (state[SDL_SCANCODE_RIGHT]) deferredLightPassData.rimThickness -= 0.05f;
 
 	planetData.rimLightIntensity = glm::clamp(planetData.rimLightIntensity, 0.0f, 50.0f);
 	planetData.rimThickness = glm::clamp(planetData.rimThickness, 0.0f, 50.0f);

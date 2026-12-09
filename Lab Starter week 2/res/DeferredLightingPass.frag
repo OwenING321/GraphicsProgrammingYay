@@ -86,8 +86,7 @@ void main() {
   // pow makes glow spread further
 
   vec3 atmosphereGlow = atmosphere * atmosphereColor * rimLightIntensity;
-
-  // emission += atmosphereColor * 0.10;
+  emission += atmosphereColor * 0.05f;
 
   vec3 result = AMBIENT * albedo;
 
@@ -99,7 +98,7 @@ void main() {
     vec3 lightPos = starPosition[i].xyz; // get pos of every Light
     vec3 toStarLight = lightPos - worldPos;
     float distanceToStars = length(toStarLight);
-    float starRadius = 23.0f;
+    float starRadius = 50.0f;
     float starLightIntenisty = 0.5f;
 
     if (distanceToStars > starRadius)
@@ -109,7 +108,7 @@ void main() {
 
     //  Linear falloff squared : 1 at the light, 0 at the radius
 
-    float att = 1.0 - distanceToStars / lights[i].radius;
+    float att = 1.0 - distanceToStars / starRadius;
 
     att = att * att;
 
@@ -121,7 +120,7 @@ void main() {
 
     vec3 starColour = vec3(1.0, 0.7, 0.3); // orange Light
 
-    result += starColour * starLightIntenisty *
+    result += starColour * starLightIntenisty * att *
               (albedo * ndl + vec3(SPECULAR_STRENGTH * specular * spec));
   }
 

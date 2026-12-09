@@ -170,6 +170,8 @@ private:
 	GameObject lightMarker;
 	GameObject moon;
 	GameObject planet;
+	GameObject hugePlanet;
+
 	GameObject otherPlanet;
 	GameObject explodingPlanet;
 
