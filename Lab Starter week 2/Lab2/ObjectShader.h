@@ -20,7 +20,8 @@ public:
 
 	struct UniformData
 	{
-
+	
+		GLuint textureLoc;
 		GLint lightStrengthLoc, modelLoc;
 
 	};

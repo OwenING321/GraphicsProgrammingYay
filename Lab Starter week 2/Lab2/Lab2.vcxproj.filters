@@ -90,6 +90,9 @@
     <ClCompile Include="PlanetGeoPass.cpp">
       <Filter>Source Files\Shaders</Filter>
     </ClCompile>
+    <ClCompile Include="GeoPass.cpp">
+      <Filter>Source Files\Shaders</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="MainGame.h">
@@ -162,6 +165,9 @@
       <Filter>Header Files\Shaders</Filter>
     </ClInclude>
     <ClInclude Include="InstancedStarGeoPass.h">
+      <Filter>Header Files\Shaders</Filter>
+    </ClInclude>
+    <ClInclude Include="GeoPass.h">
       <Filter>Header Files\Shaders</Filter>
     </ClInclude>
   </ItemGroup>

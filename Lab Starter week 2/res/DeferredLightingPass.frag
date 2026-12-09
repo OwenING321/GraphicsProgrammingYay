@@ -54,6 +54,7 @@ uniform float SHININESS;
 uniform float SPECULAR_STRENGTH;
 uniform float rimLightIntensity;
 uniform float rimThickness;
+uniform vec3 hugePlanetPos;
 uniform vec3 atmosphereColor;
 
 void main() {
@@ -98,9 +99,15 @@ void main() {
     vec3 lightPos = starPosition[i].xyz; // get pos of every Light
     vec3 toStarLight = lightPos - worldPos;
     float distanceToStars = length(toStarLight);
-    float starRadius = 50.0f;
-    float starLightIntenisty = 0.5f;
+    float distToHugePlanet = length(lightPos - hugePlanetPos);
 
+    float starRadius = 50.0f;
+    float starLightIntenisty = 0.50f;
+
+    if (distToHugePlanet < 200) {
+
+      starLightIntenisty = 5.0f; // Light up the big planet
+    }
     if (distanceToStars > starRadius)
       continue;
 
@@ -130,9 +137,11 @@ void main() {
     vec3 toLight = lights[i].position - worldPos;
     float dist = length(toLight);
 
-    if (dist > lights[i].radius)
+    if (dist > lights[i].radius) {
+      atmosphereGlow =
+          vec3(0.0); // only show rim lighting if close enough to sun
       continue;
-
+    }
     vec3 L = toLight / dist;
 
     //  Linear falloff squared : 1 at the light, 0 at the radius

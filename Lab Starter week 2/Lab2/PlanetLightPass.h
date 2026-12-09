@@ -14,6 +14,7 @@ struct DeferredLightPassData {
 	float rimLightIntensity;
 	float rimThickness;
 	glm::vec3 atmosphereColor;
+	glm::vec3 hugePlanetPos;
 	int lightCount;
 	int starLightCount;
 };
@@ -40,6 +41,7 @@ public:
 		GLint rimThicknessLoc; //
 		GLint atmosphereColorLoc;
 		GLint lightCountLoc;
+		GLint hugePlanetPos;
 	};
 
 	void LinkUniforms() override;

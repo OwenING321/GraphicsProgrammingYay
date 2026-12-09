@@ -52,8 +52,7 @@ void main() {
   vec3 atmosphereColor =
       vec3(0.8, 0.3, 0.4); // turn into uniform vec3(0.2f, 0.0f, 0.4f);
 
-  gAlbedo.rgb = temp.rgb;
-  gEmission = temp * 0.0;
+  gAlbedo.rgb = temp.rgb * 0.5f;
   float dist = length(camPos - worldPos); // absolute value
   float fogFactor = clamp((maxDist - dist) / (maxDist - minDist), 0, 1);
 

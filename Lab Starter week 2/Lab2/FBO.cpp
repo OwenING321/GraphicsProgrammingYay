@@ -73,7 +73,7 @@ void FBO::CreateMSAAColourBuffer()
 
 	glBindRenderbuffer(GL_RENDERBUFFER,colourRenderbuffer);
 
-	glRenderbufferStorageMultisample(GL_RENDERBUFFER,4,GL_RGBA16F, display.getWidth(), display.getHeight());
+	glRenderbufferStorageMultisample(GL_RENDERBUFFER,8,GL_RGBA16F, display.getWidth(), display.getHeight());
 
 	glFramebufferRenderbuffer(GL_FRAMEBUFFER,GL_COLOR_ATTACHMENT0,GL_RENDERBUFFER,colourRenderbuffer);
 }
@@ -84,7 +84,7 @@ void FBO::CreateMSAADepthBuffer()
 
 	glBindRenderbuffer(GL_RENDERBUFFER, depthRenderBuffer);
 
-	glRenderbufferStorageMultisample(GL_RENDERBUFFER, 4, GL_DEPTH_COMPONENT24, display.getWidth(), display.getHeight());
+	glRenderbufferStorageMultisample(GL_RENDERBUFFER, 8, GL_DEPTH_COMPONENT24, display.getWidth(), display.getHeight());
 
 	glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depthRenderBuffer);
 }

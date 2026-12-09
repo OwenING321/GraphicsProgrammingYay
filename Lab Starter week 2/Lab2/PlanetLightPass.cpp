@@ -39,6 +39,8 @@ void DeferredLightPassShader::LinkUniforms()
 	uniforms.lightCountLoc = glGetUniformLocation(ID(), "lightCount");
 	uniforms.starLightCountLoc = glGetUniformLocation(ID(), "starLightCount");
 
+	uniforms.hugePlanetPos = glGetUniformLocation(ID(), "hugePlanetPos");
+
 }
 
 void DeferredLightPassShader::GetShaderData(const DeferredLightPassData& data)
@@ -61,5 +63,6 @@ void DeferredLightPassShader::GetShaderData(const DeferredLightPassData& data)
 	glUniform1f(uniforms.rimLightIntensityLoc, data.rimLightIntensity);
 
 	glUniform3fv(uniforms.atmosphereColorLoc, 1, glm::value_ptr(data.atmosphereColor));
+	glUniform3fv(uniforms.hugePlanetPos, 1, glm::value_ptr(data.hugePlanetPos));
 
 }

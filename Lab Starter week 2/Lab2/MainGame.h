@@ -190,6 +190,7 @@ private:
 	Texture* noiseTexture;
 	Texture* whiteTexture;
 	Texture* skyBoxTexture;
+	Texture* moonTexture;
 
 	Shader* ADS;
 	Shader* eMapShader;

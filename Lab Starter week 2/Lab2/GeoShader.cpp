@@ -6,7 +6,7 @@ void GeoShader::LinkUniforms()
 	std::cout << "Linking geo Shader Uniforms" << std::endl;
 
 	uniforms.modelLoc = glGetUniformLocation(ID(), "model");
-	uniforms.lavaTextureLoc = glGetUniformLocation(ID(), "lavaTexture");
+	uniforms.lavaTextureLoc = glGetUniformLocation(ID(), "diffuse");
 }
 
 void GeoShader::GetShaderData(const GeoShaderData& data) 

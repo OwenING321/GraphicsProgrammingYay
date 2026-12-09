@@ -4,7 +4,7 @@
 #include <string>
 #include <cmath>
 
-static const int MAX_OBJECT_COUNT = 100; //64MB of matricies
+static const int MAX_OBJECT_COUNT = 1000; //64MB of matricies
 
 static const GLuint POSITION_BINDING = 3; // binding point for position SSBO
 static const GLuint VELOCITY_BINDING = 4; // binding point for velocity SSBO
@@ -40,7 +40,7 @@ MainGame::MainGame()
 	switchMode = FinalPass::BLOOM;
 	mode = DrawMode::CPU_UPDATE;
 	deltaSeconds = 0.0f;
-	objectCount = 100;
+	objectCount = 1000;
 	frameIndex = 0;
 	frameStart = 0;
 	moveTimeLoc = -1;
@@ -111,6 +111,21 @@ void MainGame::processInput()
 			//	mode = (DrawMode)(evnt.key.keysym.sym - SDLK_1 + 1);
 			//	LayoutGrid();
 			//}
+			if (evnt.key.keysym.sym == SDLK_i) {
+				myCamera.Pitch(-sensitivity);
+			}
+			if (evnt.key.keysym.sym == SDLK_k) {
+				myCamera.Pitch(sensitivity);
+			}
+
+			if (evnt.key.keysym.sym == SDLK_j) {
+				myCamera.RotateY(sensitivity);
+			}
+
+			if (evnt.key.keysym.sym == SDLK_l) {
+				myCamera.RotateY(-sensitivity);
+			}
+
 
 			if (evnt.key.keysym.sym == SDLK_1)
 			{
@@ -188,6 +203,8 @@ void MainGame::initSystems()
 {
 	_gameDisplay->initDisplay(); 
 
+	glEnable(GL_MULTISAMPLE);
+
 	sceneFBO.GenerateFBO();
 	GBuffer.CreateGbuffer();
 	msaaFBO.GenerateMSAAFBO();
@@ -245,7 +262,8 @@ void MainGame::initTextures() {
 	whiteTexture = new Texture();
 	whiteTexture->init("..\\res\\white.jpg");
 
-	skyBoxTexture = new Texture();
+	moonTexture = new Texture();
+	moonTexture->init("..\\res\\moonTexture.jpg");
 	
 	vector<std::string> faces
 	{
@@ -378,8 +396,8 @@ void MainGame::initObjects() {
 	//Huge Planet
 	hugePlanet.mesh = new Mesh();
 	hugePlanet.mesh->loadModel("..\\res\\ball.obj");
-	hugePlanet.shader = &planetShader;
-	hugePlanet.diffuse = lavaTexture;
+	hugePlanet.shader = &geoPassShader;
+	hugePlanet.diffuse = moonTexture;
 	
 
 	//Sun
@@ -702,21 +720,25 @@ void MainGame::setBloomParametersStatic() {
 
 void MainGame::setObjectParametersDynamic(const GameObject& obj) //object shader 
 {
+	moonTexture->Bind(0);
 	glm::mat4 modelMatrix = obj.transform.GetModel();
 
 	objectData.model = modelMatrix;
-	
+
 	objectShader.GetShaderData(objectData);
 }
 void MainGame::setObjectParametersStatic(const GameObject& obj) 
 {
+	objectShader.setInt("diffuse", 0);
 	objectData.lightStrength = 4.0f;
+	objectShader.GetShaderData(objectData);
 
 }
 void MainGame::setGeoParametersDynamic(const GameObject& obj)
 {
 	lavaTexture->Bind(0);
 	noiseTexture->Bind(1);
+	moonTexture->Bind(2);
 
 	glm::mat4 modelMatrix = obj.transform.GetModel();
 
@@ -763,7 +785,7 @@ void MainGame::setGeoParametersStatic()
 {
 	//Default Geo Pass->
 
-	geoPassShader.setInt("lavaTexture", 0);
+	geoPassShader.setInt("diffuse", 0);
 	geoPassShader.GetShaderData(geoData);
 
 	//Planet Geometry Pass  ->
@@ -796,6 +818,8 @@ void MainGame::setGeoParametersStatic()
 void MainGame::setDeferredLightParametersDynamic() //CURRENTLY NOT DOING ANYTHING - DELETE BEFORE SUBMITTING
 {
 	deferredLightPassData.lightCount = sunlightCount;
+	deferredLightPassData.hugePlanetPos = *hugePlanet.transform.GetPos();
+
 	deferredLightPass.GetShaderData(deferredLightPassData);
 }
 
@@ -818,6 +842,7 @@ void MainGame::setDeferredLightParametersStatic()
 	deferredLightPassData.rimLightIntensity = 8.4;
 	deferredLightPassData.rimThickness = 7.0;
 	deferredLightPassData.atmosphereColor = glm::vec3(0.8, 0.3, 0.4);
+	
 
 	deferredLightPass.GetShaderData(deferredLightPassData);
 
@@ -986,8 +1011,8 @@ void MainGame::drawGame()
 		skybox.draw(&myCamera); //draw skybox
 		//set shaders back to the forward rendered shader equivelants
 		planet.shader = &planetShader;
-		hugePlanet.shader = &planetShader;
 		sun.shader = sunShader;
+	
 		DrawObjects(planet, myCamera);
 		DrawObjects(sun, myCamera);
 	}
@@ -1076,16 +1101,19 @@ void MainGame::DeferredGeometryPass() //PASS THROUGH  SPECIFIC SHADER
 	// Render scenes geometry data into gbuffer
 	GBuffer.BindGbuffer();
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-	lavaTexture->Bind(0); //bind texture
-	noiseTexture->Bind(1);
+
+	//lavaTexture->Bind(0); //bind textures
+	//noiseTexture->Bind(1);
+	//moonTexture->Bind(2);
+
 	//Render objects in scene to gBuffer 
 	DrawInstanced(shootingStars);
 
 	planet.shader = &planetGeoPass;
 	DrawDeferredObject(planet, planetGeoPass);
 
-	hugePlanet.shader = &planetGeoPass;
-	DrawDeferredObject(hugePlanet, planetGeoPass);
+	hugePlanet.shader = &geoPassShader;
+	DrawDeferredObject(hugePlanet, geoPassShader);
 
 	sun.shader = &sunGeoPass;
 	DrawDeferredObject(sun, sunGeoPass);
@@ -1284,7 +1312,7 @@ void MainGame::objTransform() {
 	planet.transform.SetScale(glm::vec3(10.0, 10.0, 10.0));
 
 	hugePlanet.transform.SetPos(glm::vec3(-200.0, 130.0, 130.0));
-//	hugePlanet.transform.SetScale(glm::vec3(10.0, 10.0, 10.0));
+	hugePlanet.transform.SetRot(glm::vec3(0.0, counter * 0.05, 0.0));
 	hugePlanet.transform.SetScale(glm::vec3(175.0));
 
 	sun.transform.SetRot(glm::vec3(0.0, counter * 0.1, 0.0));
@@ -1508,13 +1536,13 @@ void MainGame::FineTuneVariables() {
 	if (state[SDL_SCANCODE_A])  sunPos += sunPosZchanger; //left
 
 	
-	if (state[SDL_SCANCODE_UP]) deferredLightPassData.rimLightIntensity += 0.05f;
+	//if (state[SDL_SCANCODE_UP]) deferredLightPassData.rimLightIntensity += 0.05f;
 
-	if (state[SDL_SCANCODE_DOWN]) deferredLightPassData.rimLightIntensity -= 0.05f;
+	//if (state[SDL_SCANCODE_DOWN]) deferredLightPassData.rimLightIntensity -= 0.05f;
 
-	if (state[SDL_SCANCODE_LEFT]) deferredLightPassData.rimThickness += 0.05f;
+	//if (state[SDL_SCANCODE_LEFT]) deferredLightPassData.rimThickness += 0.05f;
 
-	if (state[SDL_SCANCODE_RIGHT]) deferredLightPassData.rimThickness -= 0.05f;
+	//if (state[SDL_SCANCODE_RIGHT]) deferredLightPassData.rimThickness -= 0.05f;
 
 	planetData.rimLightIntensity = glm::clamp(planetData.rimLightIntensity, 0.0f, 50.0f);
 	planetData.rimThickness = glm::clamp(planetData.rimThickness, 0.0f, 50.0f);
