@@ -15,6 +15,7 @@ struct DeferredLightPassData {
 	float rimThickness;
 	glm::vec3 atmosphereColor;
 	int lightCount;
+	int starLightCount;
 };
 
 class DeferredLightPassShader : public Shader
@@ -31,6 +32,7 @@ public:
 		GLint gEmissionLoc;
 		GLint gDepthLoc;
 
+		GLint starLightCountLoc;
 		GLint ambientLoc;
 		GLint shininessLoc;
 		GLint SpecStrLoc;

@@ -155,7 +155,8 @@ private:
 	GLuint cameraUBO;
 	GLuint lightSSBO;
 	std::vector<Light> lights;
-	int lightCount;
+	int sunlightCount;
+	int shootingStarCount;
 	Shader* lightShader;
 
 	//USE SSBO BASED PARTICLE SYSTEM FOR EXPLODING PLANET IDEA
@@ -306,7 +307,8 @@ private:
 	int toneMapExposure = 1;
 
 	glm::vec3 sunLightColor = glm::vec3(1.0, 0.929, 0.141); 
-	
+	glm::vec3 shootingStarLightColor = glm::vec3(0.0, 0.0, 1.0);
+
 	bool gBufferOn;
 	bool bloomOn;
 	bool toneMapOn;

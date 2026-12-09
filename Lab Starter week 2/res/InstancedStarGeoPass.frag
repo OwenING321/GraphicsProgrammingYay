@@ -10,6 +10,7 @@ in vec3 worldNormal;
 in vec2 texCoord;
 
 uniform sampler2D sunTexture;
+uniform vec3 shootingStarColor;
 
 uniform float glowIntensity;
 void main() {

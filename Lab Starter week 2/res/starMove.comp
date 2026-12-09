@@ -19,62 +19,27 @@ uniform float halfSide;  // x and z stay within +-halfSide
 uniform float boxHeight; // y stays within 0..boxHeight
 
 const float OBJECT_SCALE = 0.6;
-
-// put p back on the wall and send v the other way
-void bounce(inout float p, inout float v, float lo, float hi) {
-  if (p > hi) {
-    p = hi;
-    v = -abs(v);
-  }
-  if (p < lo) {
-    p = lo;
-    v = abs(v);
-  }
-}
+const float X_DIST_FROM_SUN = 100.0;
 
 void main() {
+
   uint i = gl_GlobalInvocationID.x;
 
-  vec3 p = position[i].xyz;
+  // if (i >= objectCount) the last workgroup runs past the end
+  //   return;
+
+  vec3 p = position[i].xyz; // position + Velocity is set in layoutGrid()
   vec3 v = velocity[i].xyz;
 
   p += v * dt;
 
-  position[i] = vec4(p, 0.0);
+  if (p.z > 250.0) { // reset position
+    p = vec3(-100.0 + float(i) * 5.0, 200.0f, -130 - float(i) * 5.0);
+  }
+
+  position[i] = vec4(p, 0.0); // Rewrite position and Velcoity to GPU
   velocity[i] = vec4(v, 0.0);
 
   model[i] = mat4(1.0);
   model[i][3] = vec4(p, 1.0);
-  // if (i >= objectCount) // the last workgroup runs past the end
-  //   return;
-
-  // vec3 p = position[i].xyz;
-  // vec3 v = velocity[i].xyz;
-
-  // p += v * dt;
-  // bounce(p.x, v.x, -halfSide, halfSide);
-  // bounce(p.y, v.y, 0.0, boxHeight);
-  // bounce(p.z, v.z, -halfSide, halfSide);
-
-  // position[i] = vec4(p, 0.0);
-  // velocity[i] = vec4(v, 0.0);
-
-  // // same matrix as updateTransforms on the CPU: turn about y, scale, then
-  // // translate
-  // float angle = time + float(i) * 0.01;
-  // float c = cos(angle);
-  // float s = sin(angle);
-
-  // mat4 rotate = mat4(vec4(c, 0.0, -s, 0.0), vec4(0.0, 1.0, 0.0, 0.0),
-  //                    vec4(s, 0.0, c, 0.0), vec4(0.0, 0.0, 0.0, 1.0));
-
-  // mat4 scale =
-  //     mat4(vec4(OBJECT_SCALE, 0.0, 0.0, 0.0), vec4(0.0, OBJECT_SCALE, 0.0,
-  //     0.0),
-  //          vec4(0.0, 0.0, OBJECT_SCALE, 0.0), vec4(0.0, 0.0, 0.0, 1.0));
-
-  // mat4 translate = mat4(vec4(1.0, 0.0, 0.0, 0.0), vec4(0.0, 1.0, 0.0, 0.0),
-  //                       vec4(0.0, 0.0, 1.0, 0.0), vec4(p, 1.0));
-
-  // model[i] = translate * rotate * scale;
 }

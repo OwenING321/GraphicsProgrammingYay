@@ -29,11 +29,14 @@ layout(std140, binding = 0) uniform CameraBlock {
   float pad;
 }
 cam;
-
+layout(std430, binding = 3) readonly buffer
+    StarPositions { // give star positions to shader using the positionSSBO
+  vec4 starPosition[];
+};
 // How many of the allocated lights are live this frame. Set from C++ each
 // frame. Lets you scale the count up without reallocating the buffer.
 uniform int lightCount;
-
+uniform int starLightCount;
 // read from gBuffer
 uniform sampler2D gNormal;
 uniform sampler2D gPosition;
@@ -90,7 +93,41 @@ void main() {
 
   // Every fragment loops over every light
 
+  // SHOOTING STAR LIGHTS
+  for (int i = 0; i < starLightCount; i++) {
+
+    vec3 lightPos = starPosition[i].xyz; // get pos of every Light
+    vec3 toStarLight = lightPos - worldPos;
+    float distanceToStars = length(toStarLight);
+    float starRadius = 23.0f;
+    float starLightIntenisty = 0.5f;
+
+    if (distanceToStars > starRadius)
+      continue;
+
+    vec3 L = toStarLight / distanceToStars;
+
+    //  Linear falloff squared : 1 at the light, 0 at the radius
+
+    float att = 1.0 - distanceToStars / lights[i].radius;
+
+    att = att * att;
+
+    float ndl = max(dot(normal, L), 0.0);
+
+    // Blinn - Phong specular
+    vec3 H = normalize(L + viewDir);
+    float spec = pow(max(dot(normal, H), 0.0), SHININESS);
+
+    vec3 starColour = vec3(1.0, 0.7, 0.3); // orange Light
+
+    result += starColour * starLightIntenisty *
+              (albedo * ndl + vec3(SPECULAR_STRENGTH * specular * spec));
+  }
+
+  // SUN LIGHT
   for (int i = 0; i < lightCount; i++) {
+
     vec3 toLight = lights[i].position - worldPos;
     float dist = length(toLight);
 

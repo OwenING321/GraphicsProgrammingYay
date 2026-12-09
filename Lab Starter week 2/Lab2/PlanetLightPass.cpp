@@ -37,6 +37,7 @@ void DeferredLightPassShader::LinkUniforms()
 	uniforms.rimThicknessLoc = glGetUniformLocation(ID(), "rimThickness");
 	uniforms.SpecStrLoc = glGetUniformLocation(ID(), "SPECULAR_STRENGTH");
 	uniforms.lightCountLoc = glGetUniformLocation(ID(), "lightCount");
+	uniforms.starLightCountLoc = glGetUniformLocation(ID(), "starLightCount");
 
 }
 
@@ -47,6 +48,8 @@ void DeferredLightPassShader::GetShaderData(const DeferredLightPassData& data)
 	glUniform1i(uniforms.gAlbedoLoc, 2);
 	glUniform1i(uniforms.gEmissionLoc, 3);
 	glUniform1i(uniforms.gDepthLoc, 4);
+
+	glUniform1i(uniforms.starLightCountLoc, data.starLightCount);
 
 	glUniform1i(uniforms.lightCountLoc, data.lightCount);
 

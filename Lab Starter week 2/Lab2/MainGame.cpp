@@ -549,10 +549,10 @@ void MainGame::initLightData() {
 
 	lights.resize(maxLights);
 
-	std::vector<Light> readback(lightCount);
-	glGetNamedBufferSubData(lightSSBO, 0, lightCount * sizeof(Light), readback.data());
+	std::vector<Light> readback(sunlightCount);
+	glGetNamedBufferSubData(lightSSBO, 0, sunlightCount * sizeof(Light), readback.data());
 
-	for (int i = 0; i < lightCount; i++) 
+	for (int i = 0; i < sunlightCount; i++) 
 	{
 		if (memcmp(&readback[i], &lights[i], sizeof(Light)) != 0);
 	}
@@ -586,16 +586,25 @@ void MainGame::LayoutGrid()
 	unsigned int randomState = 12345u;
 	for (int i = 0; i < objectCount; i++)
 	{
-		int x = i % side - side / 2;
-		int z = i / side - side / 2;
-		float y = 0.0f;
-		if (scatterHeight)
-			y = nextRandom01(randomState) * BOX_HEIGHT;
-		positions[i] = glm::vec4(x * 2.0f, y, z * 2.0f, 0.0f);
+		//int x = i % side - side / 2;
+		//int z = i / side - side / 2;
+
+		float offset = float(i) * 5;
+		
+		//if (scatterHeight)
+		//	y = nextRandom01(randomState) * BOX_HEIGHT;
+		
+		glm::vec4 startingPos = glm::vec4(-100.0f + offset, 200.0f, -130 - offset, 0.0f);
+
+		positions[i] = startingPos;//set starting positions for shooting stars (top left of screen)
+
+		velocities[i] = glm::vec4(00.0f,-100.0f, 100.0f,0.0f);
+
 		float vx = nextVelocityComponent(randomState);
 		float vy = nextVelocityComponent(randomState);
 		float vz = nextVelocityComponent(randomState);
-		velocities[i] = glm::vec4(vx, vy, vz, 0.0f);
+		velocities[i] += glm::vec4(0, vy, 0, 0.0f);
+
 	}
 	// The ONLY upload of positions and velocities. After this the compute shader owns them.
 	glNamedBufferSubData(positionSSBO, 0, objectCount * sizeof(glm::vec4), positions.data());
@@ -797,7 +806,7 @@ void MainGame::setGeoParametersStatic()
 
 void MainGame::setDeferredLightParametersDynamic() //CURRENTLY NOT DOING ANYTHING - DELETE BEFORE SUBMITTING
 {
-	deferredLightPassData.lightCount = lightCount;
+	deferredLightPassData.lightCount = sunlightCount;
 	deferredLightPass.GetShaderData(deferredLightPassData);
 }
 
@@ -812,7 +821,8 @@ void MainGame::setDeferredLightParametersStatic()
 
 	deferredLightPass.setInt("skyBox", 5);
 
-	deferredLightPassData.lightCount = lightCount;
+	deferredLightPassData.lightCount = sunlightCount;
+	deferredLightPassData.starLightCount = objectCount;
 	deferredLightPassData.ambient = 0.05f;
 	deferredLightPassData.shininess = 32.0f;
 	deferredLightPassData.specularStrength = 0.25f;
@@ -847,7 +857,7 @@ void MainGame::linkSun(const GameObject& obj) {
 void MainGame::linkLighting(const GameObject& obj)
 {
 	obj.shader->setMat4("model", transform.GetModel());
-	obj.shader->setInt("lightCount", lightCount);
+	obj.shader->setInt("lightCount", sunlightCount);
 
 	lavaTexture->Bind(0); //overwrites initGameObject
 	obj.shader->setInt("diffuse", 0);
@@ -1063,7 +1073,7 @@ void MainGame::DrawAdvancedEffects()
 
 void MainGame::RenderDeferredScene()
 {
-	
+	glBindBufferBase(GL_SHADER_STORAGE_BUFFER,3,positionSSBO); //bind positionSSBO 
 	DispatchStars();
 	DeferredGeometryPass(); //geometry pass
 	DeferredLightPass(); //lighting pass
@@ -1429,29 +1439,26 @@ void MainGame::GetCameraData() {
 
 void MainGame::GetLightData() {
 
-	lightCount = 2;
-	
+	sunlightCount = 1;
+	shootingStarCount = objectCount;
 
-	for (int i = 0; i < lightCount; i++) 
+
+	for (int i = 0; i < sunlightCount; i++) //The shooting star lights are done through the positionSSBO on the GPU
 	{
 		float two_pi = TWO_PI;
-		float radius = 50.0f;
+		float radius = 100.0f;
 		glm::vec3 sunPos = *sun.transform.GetPos();
-		float angle = i * two_pi / lightCount + counter;
-	//	glm::vec3 offset(cos(angle) * 8.0f, sin(angle) * 3.0f, sin(angle) * 8.0f);
+		float angle = i * two_pi / sunlightCount + counter;
 		
-		lights[i].pos = sunPos; //spawn lights on sun      lab -> //
+		lights[i].pos = sunPos; //spawn lights on sun    
 		lights[i].radius = radius;
-		lights[i].color = sunLightColor;                                // lab ->  glm::vec3(0.5f + 0.5f * cosf(angle), 0.5f + 0.5f * sinf(angle), 0.5f);
-		lights[i].intensity = 24.0f / lightCount;
+		lights[i].color = sunLightColor;                              
+		lights[i].intensity = 5.0f / sunlightCount;
 		
-		//std::cout
-		//	<< lights[i].pos.x << ", "
-		//	<< lights[i].pos.y << ", "
-		//	<< lights[i].pos.z << std::endl;
+
 	}
 
-	glNamedBufferSubData(lightSSBO, 0, lightCount * sizeof(Light), lights.data());
+	glNamedBufferSubData(lightSSBO, 0, sunlightCount * sizeof(Light), lights.data());
 }
 
 void MainGame::UpdateCounter() {
