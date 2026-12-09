@@ -202,7 +202,7 @@ void MainGame::initSystems()
 	initGPUBuffers();
 	
 
-	/* FOR COURSEWORK ---> */myCamera.initCamera(glm::vec3(40, -30, 0), 70.0f, (float)_gameDisplay->getWidth()/_gameDisplay->getHeight(), 0.01f, 1000.0f);
+	/* FOR COURSEWORK ---> */myCamera.initCamera(glm::vec3(90, -30, 0), 70.0f, (float)_gameDisplay->getWidth()/_gameDisplay->getHeight(), 0.01f, 1000.0f);
 	/*  LAB --->  myCamera.initCamera(glm::vec3(0.0f, 5.0f, 00.0f), 70.0f, (float)_gameDisplay->getWidth() / _gameDisplay->getHeight(), 0.01f, 1000.0f);*/
 	myCamera.setLook(glm::vec3(0.0f, 0.0f, 0.0f));
 
@@ -651,7 +651,6 @@ void MainGame::setPlanetParametersDynamic(const GameObject& obj) {
 	lavaTexture->Bind(0);
 	noiseTexture->Bind(1);
 
-
 	glm::mat4 modelMatrix = obj.transform.GetModel();
 	planetData.sunPosition = *sun.transform.GetPos();
 	planetData.model = modelMatrix;
@@ -676,6 +675,8 @@ void MainGame::setPlanetParametersStatic(const GameObject& obj)
 
 	planetShader.setInt("lavaTexture", 0);
 	planetShader.setInt("noiseTexture", 1);
+
+	planetShader.GetShaderData(planetData);
 }
 void MainGame::setStarMoveParametersStatic()
 {
