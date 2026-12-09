@@ -12,7 +12,6 @@ in vec2 texCoord;
 uniform sampler2D sunTexture;
 
 uniform float glowIntensity;
-
 void main() {
 
   gPos = vec4(worldPos, 1.0);

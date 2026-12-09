@@ -19,6 +19,12 @@
     <Filter Include="Source Files\Shaders">
       <UniqueIdentifier>{5feee602-63a8-4522-a33f-f803d1223acf}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Resource Files\DeferredShaders">
+      <UniqueIdentifier>{0ee0ff69-accb-4f49-8f57-6528f168d2f3}</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Resource Files\Not used">
+      <UniqueIdentifier>{48ca25ae-54cf-450e-af17-e2aac0d377ce}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="main.cpp">
@@ -69,14 +75,20 @@
     <ClCompile Include="GeoShader.cpp">
       <Filter>Source Files\Shaders</Filter>
     </ClCompile>
-    <ClCompile Include="PlanetGeoPass.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="PlanetLightPass.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
+    <ClCompile Include="starMove.cpp">
+      <Filter>Source Files\Shaders</Filter>
+    </ClCompile>
+    <ClCompile Include="InstancedStarGeoPass.cpp">
+      <Filter>Source Files\Shaders</Filter>
+    </ClCompile>
     <ClCompile Include="SunGeoPass.cpp">
-      <Filter>Source Files</Filter>
+      <Filter>Source Files\Shaders</Filter>
+    </ClCompile>
+    <ClCompile Include="PlanetGeoPass.cpp">
+      <Filter>Source Files\Shaders</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -144,6 +156,12 @@
       <Filter>Header Files\Shaders</Filter>
     </ClInclude>
     <ClInclude Include="SunGeoPass.h">
+      <Filter>Header Files\Shaders</Filter>
+    </ClInclude>
+    <ClInclude Include="starMove.h">
+      <Filter>Header Files\Shaders</Filter>
+    </ClInclude>
+    <ClInclude Include="InstancedStarGeoPass.h">
       <Filter>Header Files\Shaders</Filter>
     </ClInclude>
   </ItemGroup>
@@ -274,32 +292,38 @@
     <None Include="..\res\FBOglowShader.vert">
       <Filter>Resource Files</Filter>
     </None>
-    <None Include="..\res\GeoPass.frag">
-      <Filter>Resource Files</Filter>
-    </None>
-    <None Include="..\res\GeoPass.vert">
-      <Filter>Resource Files</Filter>
-    </None>
-    <None Include="..\res\DeferredLighting.frag">
-      <Filter>Resource Files</Filter>
-    </None>
     <None Include="..\res\sunLightingDeferred.frag">
       <Filter>Resource Files</Filter>
     </None>
     <None Include="..\res\sunLightingDeferred.vert">
       <Filter>Resource Files</Filter>
     </None>
-    <None Include="..\res\PlanetGeoPass.frag">
-      <Filter>Resource Files</Filter>
+    <None Include="..\res\DeferredLighting.frag">
+      <Filter>Resource Files\Not used</Filter>
     </None>
     <None Include="..\res\DeferredLightingPass.frag">
-      <Filter>Resource Files</Filter>
+      <Filter>Resource Files\DeferredShaders</Filter>
+    </None>
+    <None Include="..\res\GeoPass.frag">
+      <Filter>Resource Files\DeferredShaders</Filter>
+    </None>
+    <None Include="..\res\GeoPass.vert">
+      <Filter>Resource Files\DeferredShaders</Filter>
+    </None>
+    <None Include="..\res\InstancedStarGeoPass.frag">
+      <Filter>Resource Files\DeferredShaders</Filter>
     </None>
     <None Include="SunGeoPass.frag">
-      <Filter>Resource Files</Filter>
+      <Filter>Resource Files\Not used</Filter>
+    </None>
+    <None Include="..\res\PlanetGeoPass.frag">
+      <Filter>Resource Files\DeferredShaders</Filter>
     </None>
     <None Include="..\res\SunGeoPass.frag">
-      <Filter>Resource Files</Filter>
+      <Filter>Resource Files\DeferredShaders</Filter>
+    </None>
+    <None Include="..\res\starMove.comp">
+      <Filter>Resource Files\DeferredShaders</Filter>
     </None>
   </ItemGroup>
   <ItemGroup>

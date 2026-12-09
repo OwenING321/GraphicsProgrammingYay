@@ -4,7 +4,7 @@
 #include <string>
 #include <cmath>
 
-static const int MAX_OBJECT_COUNT = 1000000; //64MB of matricies
+static const int MAX_OBJECT_COUNT = 100; //64MB of matricies
 
 static const GLuint POSITION_BINDING = 3; // binding point for position SSBO
 static const GLuint VELOCITY_BINDING = 4; // binding point for velocity SSBO
@@ -40,7 +40,7 @@ MainGame::MainGame()
 	switchMode = FinalPass::BLOOM;
 	mode = DrawMode::CPU_UPDATE;
 	deltaSeconds = 0.0f;
-	objectCount = 100000;
+	objectCount = 100;
 	frameIndex = 0;
 	frameStart = 0;
 	moveTimeLoc = -1;
@@ -329,11 +329,13 @@ void MainGame::initShaders() {
 
 	//OWN SHADER CLASSES
 	bloomComputeShader.initCompute("..\\res\\bloom.comp");
+	starMove.initCompute("..\\res\\starMove.comp");
 	planetShader.init("..\\res\\noiseShader.vert", "..\\res\\noiseShader.frag");
 	objectShader.init("..\\res\\object.vert", "..\\res\\object.frag");
 	geoPassShader.init("..\\res\\object.vert", "..\\res\\GeoPass.frag");
 	planetGeoPass.init("..\\res\\object.vert", "..\\res\\PlanetGeoPass.frag");
 	sunGeoPass.init("..\\res\\object.vert", "..\\res\\SunGeoPass.frag");
+	starGeoPass.init("..\\res\\instanced.vert", "..\\res\\InstancedStarGeoPass.frag");
 
 	deferredLightPass.init("..\\res\\FBOShader.vert", "..\\res\\DeferredLightingPass.frag");
 	//obj shaders
@@ -396,17 +398,13 @@ void MainGame::initObjects() {
 
 	shootingStars.mesh = new Mesh();
 	shootingStars.mesh->loadModel("..\\res\\ball.obj");
-	shootingStars.shader = &geoPassShader;
+	shootingStars.shader = &starGeoPass;
 
 	InstancedObject.mesh = new Mesh();
 	InstancedObject.mesh->loadModel("..\\res\\ball.obj");
 	InstancedObject.shader = instancedShader;
 
 	terrainMesh = new Mesh();
-
-
-
-	//warp it in a way that if the textures / shaders/ whatever isnt used for an object, delete them. 
 }
 
 void MainGame::initCameraData() {
@@ -440,14 +438,16 @@ void MainGame::initGPUBuffers()
 	
 	planetGeoPass.LinkUniforms();
 	sunGeoPass.LinkUniforms();
+	starGeoPass.LinkUniforms();
+	starMove.LinkUniforms();
 
 	deferredLightPass.Bind();
 	deferredLightPass.LinkUniforms();
 
 	setGeoParametersStatic();
 	setDeferredLightParametersStatic();
+	setStarMoveParametersStatic();
 	setBloomParametersStatic();
-
 	//LAB NON-FILTERED 
 	moveTimeLoc = glGetUniformLocation(moveShader->ID(), "time");
 
@@ -603,18 +603,18 @@ void MainGame::LayoutGrid()
 }
 void MainGame::linkADS(const GameObject& obj) //LINK SHADERS???
 {
-	
+
 	glm::vec3 lightPos(10.0f, 10.0f, -10.0f);
 	glm::vec3 lightColor(1.0, 0.929, 0.141);
 	glm::vec3 objectColor(1.0f, 1.0f, 1.0f);
 
 	glm::mat4 modelMatrix = obj.transform.GetModel();
 	obj.shader->setMat4("model", modelMatrix);
-	
+
 	obj.shader->setVec3("lightPos", lightPos);
 	obj.shader->setVec3("lightColor", lightColor);
 	obj.shader->setVec3("objectColor", objectColor);
-	
+
 }
 
 void MainGame::linkGeo(const GameObject& obj) {
@@ -628,7 +628,7 @@ void MainGame::linkGeo(const GameObject& obj) {
 }
 
 void MainGame::linkEMapping(const GameObject& obj) {
-	
+
 	glm::mat4 modelMatrix = obj.transform.GetModel();
 	obj.shader->setMat4("model", modelMatrix);
 	obj.shader->setVec3("camPos", fboCamera.getPos());
@@ -649,15 +649,15 @@ void MainGame::setPlanetParametersDynamic(const GameObject& obj) {
 	planetData.camPos = myCamera.getPos();
 	planetData.time = counter / 10.0f;
 	planetShader.GetShaderData(planetData);
-	
+
 
 }
 
 void MainGame::setPlanetParametersStatic(const GameObject& obj)
 {
-	
+
 	planetData.planetColor = glm::vec3(1.00, 0.75f, 0.30f);
-	planetData.rimLightIntensity = 8.4; 
+	planetData.rimLightIntensity = 8.4;
 	planetData.rimThickness = 2.0;
 	planetData.fogDensity = 1.3f;
 	planetData.fogColor = glm::vec3(0.2f, 0.0f, 0.4f);
@@ -668,7 +668,25 @@ void MainGame::setPlanetParametersStatic(const GameObject& obj)
 	planetShader.setInt("lavaTexture", 0);
 	planetShader.setInt("noiseTexture", 1);
 }
+void MainGame::setStarMoveParametersStatic()
+{
+	starMoveData.time = counter;
+	starMoveData.dt = deltaSeconds;
+	starMoveData.objectCount = objectCount;
 
+	starMove.GetShaderData(starMoveData);
+}
+
+
+void MainGame::setStarMoveParametersDynamic() 
+{
+	starMoveData.time = counter;
+	starMoveData.dt = deltaSeconds;
+	starMoveData.objectCount = objectCount;
+	
+	starMove.GetShaderData(starMoveData);
+
+}
 void MainGame::setBloomParametersDynamic() {
 
 	bloomData.screenTexture = sceneFBO.GetColourTexture();
@@ -703,20 +721,43 @@ void MainGame::setGeoParametersDynamic(const GameObject& obj)
 	noiseTexture->Bind(1);
 
 	glm::mat4 modelMatrix = obj.transform.GetModel();
-	geoData.model = modelMatrix;
 
-	geoPassShader.GetShaderData(geoData);
+
+	if (obj.shader == &geoPassShader)
+	{
+		geoData.model = modelMatrix;
+
+		geoPassShader.GetShaderData(geoData);
+	}
+
 
 	//PlanetGeoShader ->
+	if (obj.shader == &planetGeoPass)
+	{
+		planetGeoPassData.model = modelMatrix;
+		planetGeoPassData.camPos = myCamera.getPos();
+		planetGeoPassData.time = counter / 10.0f;
 
-	planetGeoPassData.model = modelMatrix;
-	planetGeoPassData.camPos = myCamera.getPos();
-	planetGeoPassData.time = counter / 10.0f;
+		planetGeoPass.GetShaderData(planetGeoPassData);
+	}
+	//Sun Geo Pass -> 
+	if (obj.shader == &sunGeoPass)
+	{
+		sunGeoPassData.model = modelMatrix;
+		sunGeoPass.GetShaderData(sunGeoPassData);
+	}
 
-	planetGeoPass.GetShaderData(planetGeoPassData);
+	//Star Geo Pass->
+	if (obj.shader == &starGeoPass)
+	{
+		starGeoPassData.model = modelMatrix;
+		starGeoPass.GetShaderData(starGeoPassData);
+	}
+		
 
-	sunGeoPassData.model = modelMatrix;
-	sunGeoPass.GetShaderData(sunGeoPassData);
+
+
+
 
 	
 }
@@ -744,6 +785,14 @@ void MainGame::setGeoParametersStatic()
 	sunGeoPassData.glowIntensity = 5.0f;
 
 	sunGeoPass.GetShaderData(sunGeoPassData);
+
+	//Star Geo Pass ->
+
+	starGeoPass.setInt("sunTexture", 0);
+	starGeoPassData.glowIntensity = 100.0f;
+
+	starGeoPass.GetShaderData(starGeoPassData);
+
 }
 
 void MainGame::setDeferredLightParametersDynamic() //CURRENTLY NOT DOING ANYTHING - DELETE BEFORE SUBMITTING
@@ -936,6 +985,9 @@ void MainGame::drawGame()
 	else
 	{
 		skybox.draw(&myCamera); //draw skybox
+		//set shaders back to the forward rendered shader equivelants
+		planet.shader = &planetShader;
+		sun.shader = sunShader;
 		DrawObjects(planet, myCamera);
 		DrawObjects(sun, myCamera);
 	}
@@ -961,10 +1013,9 @@ void MainGame::drawGame()
 	
 
 	Uint64 t1 = SDL_GetPerformanceCounter();
+
 	if (mode == DrawMode::CPU_UPDATE)
 		UploadTransforms();
-	
-	//DrawInstanced(shootingStars);
 	
 	submitMsTotal += msSince(t1);
 	EndTimer();
@@ -1012,8 +1063,11 @@ void MainGame::DrawAdvancedEffects()
 
 void MainGame::RenderDeferredScene()
 {
+	
+	DispatchStars();
 	DeferredGeometryPass(); //geometry pass
 	DeferredLightPass(); //lighting pass
+	
 }
 
 
@@ -1022,15 +1076,18 @@ void MainGame::DeferredGeometryPass() //PASS THROUGH  SPECIFIC SHADER
 	// Render scenes geometry data into gbuffer
 	GBuffer.BindGbuffer();
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-
+	lavaTexture->Bind(0); //bind texture
+	noiseTexture->Bind(1);
 	//Render objects in scene to gBuffer 
+	DrawInstanced(shootingStars);
 
+	planet.shader = &planetGeoPass;
 	DrawDeferredObject(planet, planetGeoPass);
 
+	sun.shader = &sunGeoPass;
 	DrawDeferredObject(sun, sunGeoPass);
 
-	lavaTexture->Bind(0); //bind texture
-
+	
 
 	GBuffer.UnbindGbuffer();
 
@@ -1162,9 +1219,8 @@ double MainGame::ReadTimer(GLuint* queries)
 
 void MainGame::DrawInstanced(const GameObject& obj) 
 {
-
 	glBindBufferBase(GL_SHADER_STORAGE_BUFFER, 2, modelSSBO);
-	instancedShader->Bind();
+	obj.shader->Bind();
 	obj.mesh->drawInstanced(objectCount);
 
 }
@@ -1233,9 +1289,26 @@ void MainGame::objTransform() {
 	const glm::vec3 scale(0.6f);
 
 	//CPU update of transforms for instanced rendering
-	//for (int i = 0; i < objectCount; i++)
-	//	transforms[i] = glm::translate(glm::vec3(positions[i])) * glm::rotate(counter + i * 0.01f, up) * glm::scale(scale);
+	for (int i = 0; i < objectCount; i++)
+		transforms[i] = glm::translate(glm::vec3(positions[i])) * glm::rotate(counter + i * 0.01f, up) * glm::scale(scale);
 
+}
+
+void MainGame::DispatchStars()
+{
+	glBindBufferBase(GL_SHADER_STORAGE_BUFFER, POSITION_BINDING, positionSSBO);   // read 
+
+	glBindBufferBase(GL_SHADER_STORAGE_BUFFER, VELOCITY_BINDING, velocitySSBO);   // read 
+
+	glBindBufferBase(GL_SHADER_STORAGE_BUFFER, MODEL_BINDING, modelSSBO);         // written 	// The grid is side objects wide at 2 units each, centred on the origin, so the walls are at +-side.
+
+	starMove.Bind();
+	setStarMoveParametersDynamic();
+
+	const GLuint groups = (GLuint)((objectCount + LOCAL_SIZE - 1) / LOCAL_SIZE);
+
+	glDispatchCompute(groups, 1, 1); // The draw reads what the dispatch wrote. Without this it may read old data.
+	glMemoryBarrier(GL_SHADER_STORAGE_BARRIER_BIT);
 }
 
 void MainGame::DispatchMove() //GPU compute shader to move objects
@@ -1372,10 +1445,10 @@ void MainGame::GetLightData() {
 		lights[i].color = sunLightColor;                                // lab ->  glm::vec3(0.5f + 0.5f * cosf(angle), 0.5f + 0.5f * sinf(angle), 0.5f);
 		lights[i].intensity = 24.0f / lightCount;
 		
-		std::cout
-			<< lights[i].pos.x << ", "
-			<< lights[i].pos.y << ", "
-			<< lights[i].pos.z << std::endl;
+		//std::cout
+		//	<< lights[i].pos.x << ", "
+		//	<< lights[i].pos.y << ", "
+		//	<< lights[i].pos.z << std::endl;
 	}
 
 	glNamedBufferSubData(lightSSBO, 0, lightCount * sizeof(Light), lights.data());

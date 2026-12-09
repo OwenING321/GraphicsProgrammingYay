@@ -21,7 +21,6 @@ void main() {
   vec3 tex = texture(sunTexture, texCoord).rgb;
 
   gAlbedo = vec4(tex, 1.0);
-
   vec3 glow = tex * glowIntensity;
 
   gEmission = vec4(glow, 1.0);

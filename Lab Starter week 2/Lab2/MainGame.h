@@ -19,6 +19,8 @@
 #include "PlanetGeoPass.h"
 #include "PlanetLightPass.h"
 #include "SunGeoPass.h"
+#include "starMove.h"
+#include "InstancedStarGeoPass.h"
 
 enum class GameState{PLAY, EXIT};
 
@@ -139,7 +141,8 @@ private:
 	void setDeferredLightParametersDynamic();
 	//void setDeferredLightParametersDynamic();
 	void setDeferredLightParametersStatic();
-	
+	void setStarMoveParametersDynamic();
+	void setStarMoveParametersStatic();
 	void DrawAdvancedEffects();
 
 	void RenderDeferredScene();
@@ -147,6 +150,7 @@ private:
 	void DeferredGeometryPass();
 	void DeferredLightPass();
 	void DrawDeferredObject(const GameObject& obj, Shader& shader);
+	void DispatchStars();
 
 	GLuint cameraUBO;
 	GLuint lightSSBO;
@@ -220,7 +224,12 @@ private:
 	//Sun Deferred Shader ->
 	SunGeoPass sunGeoPass;
 	SunGeoPassData sunGeoPassData;
-	
+	// Move Shader ->
+	StarMove starMove;
+	StarMoveData starMoveData;
+	//Star Shader ->
+	InstancedStarGeoPass starGeoPass;
+	InstancedStarGeoPassData starGeoPassData;
 
 	Shader* terrainShader;
 
