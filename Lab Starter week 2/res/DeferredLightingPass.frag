@@ -140,8 +140,7 @@ void main() {
     vec3 H = normalize(L + viewDir);
     float spec = pow(max(dot(normal, H), 0.0), SHININESS);
 
-    vec3 starColour = vec3(0.2, 0.5, 0.9);
-    //  orange Light
+    vec3 starColour = vec3(0.2, 0.5, 0.9); // blue Light
 
     result += starColour * starLightIntenisty * att *
               (albedo * ndl + vec3(SPECULAR_STRENGTH * specular * spec));

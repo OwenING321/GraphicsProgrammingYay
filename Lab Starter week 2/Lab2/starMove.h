@@ -27,12 +27,8 @@ public:
 		GLint sunTextureLoc;
 		GLint glowIntensityLoc;
 		GLint modelLoc;
-
-		GLint moveTimeLoc;
 		GLint moveDtLoc;
-		GLint moveCountLoc;
-		GLint moveHalfSideLoc;
-		GLint moveBoxHeightLoc;
+
 
 
 	};
@@ -43,7 +39,7 @@ public:
 
 private:
 
-	UniformData uniforms;
+	UniformData uniforms{};
 
 };
 

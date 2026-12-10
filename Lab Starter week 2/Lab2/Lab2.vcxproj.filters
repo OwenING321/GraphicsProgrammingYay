@@ -25,12 +25,12 @@
     <Filter Include="Resource Files\Not used">
       <UniqueIdentifier>{48ca25ae-54cf-450e-af17-e2aac0d377ce}</UniqueIdentifier>
     </Filter>
+    <Filter Include="Source Files\MainGame">
+      <UniqueIdentifier>{3f32e60a-1d99-4add-bbf6-3987358a4f5f}</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="main.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="MainGame.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="Display.cpp">
@@ -92,6 +92,15 @@
     </ClCompile>
     <ClCompile Include="GeoPass.cpp">
       <Filter>Source Files\Shaders</Filter>
+    </ClCompile>
+    <ClCompile Include="MainGame.cpp">
+      <Filter>Source Files\MainGame</Filter>
+    </ClCompile>
+    <ClCompile Include="MainGame_Initilisation.cpp">
+      <Filter>Source Files\MainGame</Filter>
+    </ClCompile>
+    <ClCompile Include="MainGame_Shaders.cpp">
+      <Filter>Source Files\MainGame</Filter>
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
@@ -169,6 +178,9 @@
     </ClInclude>
     <ClInclude Include="GeoPass.h">
       <Filter>Header Files\Shaders</Filter>
+    </ClInclude>
+    <ClInclude Include="Consts.h">
+      <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

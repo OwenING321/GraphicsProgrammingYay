@@ -16,7 +16,6 @@ struct PlanetShaderData {
 	float rimThickness;
 	float lightStrength;
 	float time;
-	float fogDensity;
 	glm::vec3 fogColor;
 	float maxDist;
 	float minDist;
@@ -59,7 +58,7 @@ public:
 
 private:
 
-	UniformData uniforms;
+	UniformData uniforms{};
 
 
 };

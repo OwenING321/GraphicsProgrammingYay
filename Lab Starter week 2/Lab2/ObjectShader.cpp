@@ -1,6 +1,5 @@
 #include "ObjectShader.h"
 
-
 void ObjectShader::LinkUniforms()
 {
 	uniforms.modelLoc = glGetUniformLocation(ID(), "model");

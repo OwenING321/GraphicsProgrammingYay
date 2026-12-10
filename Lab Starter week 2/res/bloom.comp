@@ -1,11 +1,7 @@
 #version 450
 
-// Task 1: move each object, bounce it off the box, then write its matrix.
-// Positions at 3 and velocities at 4 are read and written. Matrices at 2.
-
 layout(local_size_x = 16, local_size_y = 16) in; // LOCAL_SIZE in MainGame.cpp
 
-// vec4 not vec3: std430 pads a vec3 array to 16 bytes a row
 layout(rgba16f, binding = 0) readonly uniform image2D inputImage;
 layout(rgba16f, binding = 1) writeonly uniform image2D outputImage;
 
@@ -41,11 +37,13 @@ void main() {
   vec4 total = vec4(0.0);
   int count = 0;
 
-  for (int x = -1; x <= 1; x++) {
-    for (int y = -1; y <= 1; y++) {
+  for (int x = -5; x <= 5;
+       x++) { // For every neighbouring pixel that are 5 units away
+
+    for (int y = -5; y <= 5; y++) {
       ivec2 samplePos = ivec2(pixel) + ivec2(x, y);
 
-      samplePos = clamp(samplePos, ivec2(0), size - 1);
+      samplePos = clamp(samplePos, ivec2(0), size - 1); // stops negative values
 
       vec4 sampleColor = imageLoad(inputImage, samplePos);
       calculateThreshold(sampleColor, threshold); // apply thresholding

@@ -37,7 +37,7 @@ public:
 
 private:
 
-	UniformData uniforms;
+	UniformData uniforms{};
 
 
 };

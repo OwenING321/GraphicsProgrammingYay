@@ -21,6 +21,7 @@
 #include "SunGeoPass.h"
 #include "starMove.h"
 #include "InstancedStarGeoPass.h"
+#include "Consts.h"
 
 enum class GameState{PLAY, EXIT};
 
@@ -145,8 +146,8 @@ private:
 	void ChangeRenderShader();
 	
 	void setObjectParametersDynamic(const GameObject& obj);
-	void setObjectParametersStatic(const GameObject& obj);
-	void setPlanetParametersStatic(const GameObject& obj);
+	void setObjectParametersStatic();
+	void setPlanetParametersStatic();
 	void setPlanetParametersDynamic(const GameObject& obj);
 	void setGeoParametersDynamic(const GameObject& obj);
 	void setGeoParametersStatic();
@@ -158,7 +159,7 @@ private:
 	void setStarMoveParametersDynamic();
 	void setStarMoveParametersStatic();
 	void DrawAdvancedEffects();
-
+	void CacheUniforms();
 	void RenderDeferredScene();
 
 	void DeferredGeometryPass();
@@ -166,7 +167,7 @@ private:
 	void DrawDeferredObject(const GameObject& obj, Shader& shader);
 	void DispatchStars();
 	void ChangeAtmosphereColor();
-
+	void initCameras();
 
 	GLuint cameraUBO;
 	GLuint lightSSBO;
@@ -203,27 +204,27 @@ private:
 	Skybox skybox;
 	Skybox fboSkybox;
 
-	Texture* texture;
-	Texture* rockTexture;
-	Texture* bumpMapTexture;
-	Texture* lavaTexture;
-	Texture* noiseTexture;
-	Texture* whiteTexture;
-	Texture* skyBoxTexture;
-	Texture* moonTexture;
+	Texture* texture = nullptr;
+	Texture* rockTexture = nullptr;
+	Texture* bumpMapTexture = nullptr;
+	Texture* lavaTexture = nullptr;
+	Texture* noiseTexture = nullptr;
+	Texture* whiteTexture = nullptr;
+	Texture* skyBoxTexture = nullptr;
+	Texture* moonTexture = nullptr;
 
-	Shader* ADS;
-	Shader* eMapShader;
-	Shader* geoShader;
-	Shader* FBOShader;
-	Shader* FBOgreyScaleShader;
-	Shader* FBOinversionShader;
-	Shader* FBOshakeShader;
-	Shader* FBOsharpenShader;
-	Shader* noiseShader;
-	Shader* sunShader;
-	Shader* FBOglowShader;
-	Shader* bloomCombineShader;
+	Shader* ADS = nullptr;
+	Shader* eMapShader = nullptr;
+	Shader* geoShader = nullptr;
+	Shader* FBOShader = nullptr;
+	Shader* FBOgreyScaleShader = nullptr;
+	Shader* FBOinversionShader = nullptr;
+	Shader* FBOshakeShader = nullptr;
+	Shader* FBOsharpenShader = nullptr;
+	Shader* noiseShader = nullptr;
+	Shader* sunShader = nullptr;
+	Shader* FBOglowShader = nullptr;
+	Shader* bloomCombineShader = nullptr;
 
 	BloomShader bloomComputeShader;
 	BloomShaderData bloomData;

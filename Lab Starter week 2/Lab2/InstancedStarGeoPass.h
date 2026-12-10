@@ -9,9 +9,6 @@
 struct InstancedStarGeoPassData {
 
 	glm::mat4 model;
-
-	float glowIntensity;
-
 };
 
 class InstancedStarGeoPass : public Shader
@@ -22,7 +19,6 @@ public:
 	{
 
 		GLint sunTextureLoc;
-		GLint glowIntensityLoc;
 		GLint modelLoc;
 
 
@@ -34,7 +30,7 @@ public:
 
 private:
 
-	UniformData uniforms;
+	UniformData uniforms{};
 
 };
 

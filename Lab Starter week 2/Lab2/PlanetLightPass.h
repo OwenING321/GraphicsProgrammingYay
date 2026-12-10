@@ -21,12 +21,9 @@ struct DeferredLightPassData {
 
 class DeferredLightPassShader : public Shader
 {
-
 public:
-
 	struct UniformData
 	{
-
 		GLint gNormalLoc;
 		GLint gPositionLoc;
 		GLint gAlbedoLoc;
@@ -49,6 +46,6 @@ public:
 	
 
 private:
-	UniformData uniforms;
+	UniformData uniforms{};
 };
 

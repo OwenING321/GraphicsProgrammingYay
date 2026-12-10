@@ -82,6 +82,8 @@
     <ClCompile Include="InstancedStarGeoPass.cpp" />
     <ClCompile Include="main.cpp" />
     <ClCompile Include="MainGame.cpp" />
+    <ClCompile Include="MainGame_Initilisation.cpp" />
+    <ClCompile Include="MainGame_Shaders.cpp" />
     <ClCompile Include="Mesh.cpp" />
     <ClCompile Include="ObjectShader.cpp" />
     <ClCompile Include="obj_loader.cpp" />
@@ -98,6 +100,7 @@
   <ItemGroup>
     <ClInclude Include="BloomShader.h" />
     <ClInclude Include="Camera.h" />
+    <ClInclude Include="Consts.h" />
     <ClInclude Include="Display.h" />
     <ClInclude Include="FBO.h" />
     <ClInclude Include="GameObject.h" />

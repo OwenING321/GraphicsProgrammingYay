@@ -20,21 +20,15 @@ public:
 
 	struct UniformData
 	{
-	
 		GLuint textureLoc;
 		GLint lightStrengthLoc, modelLoc;
-
 	};
-
-
 	void LinkUniforms() override;
 	void GetShaderData(const ObjectShaderData& data);
 
-
-
 private:
 
-	UniformData uniforms;
+	UniformData uniforms{};
 };
 
 

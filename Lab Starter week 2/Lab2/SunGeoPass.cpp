@@ -2,28 +2,11 @@
 
 void SunGeoPass::LinkUniforms()
 {
-
 	std::cout << "Linking geo Sun Shader Uniforms" << std::endl;
 
 	uniforms.glowIntensityLoc = glGetUniformLocation(ID(), "glowIntensity");
 	uniforms.sunTextureLoc = glGetUniformLocation(ID(), "sunTexture");
 	uniforms.modelLoc = glGetUniformLocation(ID(), "model");
-	std::cout << "checking...";
-
-	std::cout << "sunTextureLoc: "
-		<< uniforms.sunTextureLoc
-		<< std::endl;
-
-	std::cout << "glowIntensityLoc: "
-		<< uniforms.glowIntensityLoc
-		<< std::endl;
-
-	std::cout << "modelLoc: "
-		<< uniforms.modelLoc
-		<< std::endl;
-
-	
-
 }
 
 void SunGeoPass::GetShaderData(const SunGeoPassData& data)

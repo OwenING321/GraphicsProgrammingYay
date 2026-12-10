@@ -16,15 +16,10 @@ public:
 	void initQuads();
 	void RenderGbuffer();
 
-	//const GLuint GetPosTexture();
-	//const GLuint GetBloomTexture();
-	//const GLuint GetFrameBuffer();
-
 	unsigned int gBuffer;
-	unsigned int gPosition, gNormal, gAlbedoSpec, gDepth, gEmission;
+	unsigned int gPosition, gNormal, gAlbedoSpec, gDepth, gEmission = -1;
 
 private:
-
 	void GenerateGbuffer();
 	void GenerateGbufferPosition();
 	void GenerateGbufferNormal();
