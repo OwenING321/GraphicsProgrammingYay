@@ -25,21 +25,36 @@ void main() {
 
   uint i = gl_GlobalInvocationID.x;
 
-  // if (i >= objectCount) the last workgroup runs past the end
-  //   return;
-
   vec3 p = position[i].xyz; // position + Velocity is set in layoutGrid()
   vec3 v = velocity[i].xyz;
 
   p += v * dt;
 
-  if (p.z > 250.0) { // reset position
+  if (p.z > 400.0) { // reset position if too far away
     p = vec3(-100.0 + float(i) * 5.0, 200.0f, -130 - float(i) * 5.0);
   }
 
   position[i] = vec4(p, 0.0); // Rewrite position and Velcoity to GPU
   velocity[i] = vec4(v, 0.0);
 
-  model[i] = mat4(1.0);
-  model[i][3] = vec4(p, 1.0);
+  // orthonormal basis
+  // get right hand rule (forward, up, right)
+
+  vec3 forward = normalize(v);                // direction
+  vec3 up = vec3(0.0, 1.0, 0.0);              // y
+  vec3 right = normalize(cross(up, forward)); // x
+
+  // oval shape to make it look like it has a trail
+
+  float scaleX = 0.5;
+  float scaleY = 0.5;
+  float scaleZ = 3.0;
+
+  mat4 modelMatrix = mat4(1.0);
+  modelMatrix[0] = vec4(right * scaleX, 0.0);   // right.xyz
+  modelMatrix[1] = vec4(up * scaleY, 0.0);      // Up.xyz
+  modelMatrix[2] = vec4(forward * scaleZ, 0.0); // forward.xyz
+  modelMatrix[3] = vec4(p, 1.0);                // position
+
+  model[i] = modelMatrix;
 }

@@ -77,6 +77,20 @@ private:
 	std::vector<Shader*> shaders;
 	std::vector<Shader*> FBOShaders;
 	std::vector<Shader*> RenderShaders;
+	std::vector<glm::vec3> atmosphereColors =
+	{
+		glm::vec3(0.8, 0.3, 0.4), //orangish
+		glm::vec3(0.2, 0.5, 0.9), //blue
+		glm::vec3(0.5, 0.4, 0.65), //purple
+		glm::vec3(1.0), //white
+		glm::vec3(0.2, 0.8, 0.7), // Teal
+		glm::vec3(0.9, 0.7, 0.2), // Golden yellow
+		glm::vec3(0.3, 0.8, 0.4), // Emerald green
+		glm::vec3(0.2, 0.3, 0.6), // Deep navy
+		
+
+
+	};
 
 	void linkADS(const GameObject& obj);
 	void linkGeo(const GameObject& obj);
@@ -151,6 +165,8 @@ private:
 	void DeferredLightPass();
 	void DrawDeferredObject(const GameObject& obj, Shader& shader);
 	void DispatchStars();
+	void ChangeAtmosphereColor();
+
 
 	GLuint cameraUBO;
 	GLuint lightSSBO;
@@ -164,7 +180,8 @@ private:
 	Display* _gameDisplay;
 	GameState _gameState;
 
-	GameObject monkey;
+	GameObject eMapMonkey;
+	GameObject explodingMonkey;
 	GameObject ball;
 	GameObject sun;
 	GameObject lightMarker;
@@ -173,6 +190,7 @@ private:
 	GameObject hugePlanet;
 
 	GameObject otherPlanet;
+	GameObject smallPlanet;
 	GameObject explodingPlanet;
 
 	GameObject InstancedObject;
@@ -180,8 +198,10 @@ private:
 	GameObject shootingStars;
 
 	Camera myCamera;
-	Camera fboCamera;
+	Camera fboCamera1;
+	Camera fboCamera2;
 	Skybox skybox;
+	Skybox fboSkybox;
 
 	Texture* texture;
 	Texture* rockTexture;
@@ -244,7 +264,6 @@ private:
 	Transform transform;
 
 	Shader* toneMapShader;
-	
 
 	//FBO
 
@@ -255,8 +274,8 @@ private:
 	int renderCounter = 0;
 	bool previousRenderState = false;
 
-
-
+	float colorCounter;
+	bool previousAtmosphereColor = false;
 
 	glm::vec3 sunPos =
 	{

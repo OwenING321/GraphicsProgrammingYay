@@ -85,9 +85,10 @@ void main() {
 
   float atmosphere = rim * pow(sunFacing, 0.5);
   // pow makes glow spread further
+  vec3 hugePlanetGlow = vec3(0.2, 0.5, 0.9);
 
   vec3 atmosphereGlow = atmosphere * atmosphereColor * rimLightIntensity;
-  emission += atmosphereColor * 0.05f;
+  emission += atmosphereGlow * 0.1f;
 
   vec3 result = AMBIENT * albedo;
 
@@ -96,24 +97,38 @@ void main() {
   // SHOOTING STAR LIGHTS
   for (int i = 0; i < starLightCount; i++) {
 
-    vec3 lightPos = starPosition[i].xyz; // get pos of every Light
+    vec3 lightPos = starPosition[i].xyz; // get pos of every star
+    float camXPos = 90;
+    float starRadius = 50.0f;
+
+    // dont light if close which skips expensive light calculations
+
+    float distX = abs(lightPos.x - worldPos.x);
+    float distY = abs(lightPos.y - worldPos.y);
+    float distZ = abs(lightPos.z - worldPos.z);
+
+    if (distX > starRadius || distY > starRadius || distZ > starRadius)
+      continue;
+
+    if (lightPos.x >= camXPos + 10) { // dont light any that are behind camera
+      continue;
+    }
+
     vec3 toStarLight = lightPos - worldPos;
     float distanceToStars = length(toStarLight);
-    float distToHugePlanet = length(lightPos - hugePlanetPos);
+    float starDistToHugePlanet = length(lightPos - hugePlanetPos);
 
-    float starRadius = 50.0f;
-    float starLightIntenisty = 0.50f;
+    float starLightIntenisty = 1.0f;
 
-    if (distToHugePlanet < 200) {
+    if (starDistToHugePlanet < 200) {
 
-      starLightIntenisty = 5.0f; // Light up the big planet
+      starLightIntenisty =
+          15.0f; // Light up the big planet if the star is close
     }
-    if (distanceToStars > starRadius)
-      continue;
 
     vec3 L = toStarLight / distanceToStars;
 
-    //  Linear falloff squared : 1 at the light, 0 at the radius
+    // Linear falloff squared : 1 at the light, 0 at the radius
 
     float att = 1.0 - distanceToStars / starRadius;
 
@@ -121,11 +136,12 @@ void main() {
 
     float ndl = max(dot(normal, L), 0.0);
 
-    // Blinn - Phong specular
+    //  // Blinn - Phong specular
     vec3 H = normalize(L + viewDir);
     float spec = pow(max(dot(normal, H), 0.0), SHININESS);
 
-    vec3 starColour = vec3(1.0, 0.7, 0.3); // orange Light
+    vec3 starColour = vec3(0.2, 0.5, 0.9);
+    //  orange Light
 
     result += starColour * starLightIntenisty * att *
               (albedo * ndl + vec3(SPECULAR_STRENGTH * specular * spec));

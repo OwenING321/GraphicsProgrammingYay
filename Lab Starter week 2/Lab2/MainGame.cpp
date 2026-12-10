@@ -14,7 +14,7 @@ static const int LOCAL_SIZE = 64; // invocations per workgroup. Must match local
 static const int SCREEN_WIDTH = 500;
 static const int SCREEN_HEIGHT = 300;
 static const float BOX_HEIGHT = 40.0f; // task 1: the objects bounce between y = 0 and this
-
+static const float STAR_SPEED = 200.0f;
 //terrain 
 
 static const int TERRAIN_TEXTURE_SIZE = 512; // height map pixels per side
@@ -35,10 +35,8 @@ MainGame::MainGame()
 	_gameState = GameState::PLAY;
 	_gameDisplay = new Display(); //new display
 
-
-	//turn below into struct? 
 	switchMode = FinalPass::BLOOM;
-	mode = DrawMode::CPU_UPDATE;
+	//mode = DrawMode::CPU_UPDATE;
 	deltaSeconds = 0.0f;
 	objectCount = 1000;
 	frameIndex = 0;
@@ -106,11 +104,7 @@ void MainGame::processInput()
 			break;
 
 		case SDL_KEYDOWN:
-			//if (evnt.key.keysym.sym >= SDLK_1 && evnt.key.keysym.sym <= SDLK_2 && evnt.key.keysym.sym <= SDLK_3)
-			//{
-			//	mode = (DrawMode)(evnt.key.keysym.sym - SDLK_1 + 1);
-			//	LayoutGrid();
-			//}
+		
 			if (evnt.key.keysym.sym == SDLK_i) {
 				myCamera.Pitch(-sensitivity);
 			}
@@ -124,6 +118,9 @@ void MainGame::processInput()
 
 			if (evnt.key.keysym.sym == SDLK_l) {
 				myCamera.RotateY(-sensitivity);
+			}
+			if (evnt.key.keysym.sym == SDLK_c) {
+				ChangeAtmosphereColor();
 			}
 
 
@@ -223,8 +220,12 @@ void MainGame::initSystems()
 	/*  LAB --->  myCamera.initCamera(glm::vec3(0.0f, 5.0f, 00.0f), 70.0f, (float)_gameDisplay->getWidth() / _gameDisplay->getHeight(), 0.01f, 1000.0f);*/
 	myCamera.setLook(glm::vec3(0.0f, 0.0f, 0.0f));
 
-	fboCamera.initCamera(glm::vec3(0, 30, 10), 70.0f, (float)_gameDisplay->getWidth() / _gameDisplay->getHeight(), 0.01f, 1000.0f);
-	fboCamera.Pitch(90.0f);
+	fboCamera1.initCamera(glm::vec3(0, 0, 10), 70.0f, (float)_gameDisplay->getWidth() / _gameDisplay->getHeight(), 0.01f, 1000.0f);
+	fboCamera1.setLook(glm::vec3(0.0f, 0.0f, 0.0f));
+
+	fboCamera2.initCamera(glm::vec3(0, 0, -10), 70.0f, (float)_gameDisplay->getWidth() / _gameDisplay->getHeight(), 0.01f, 1000.0f);
+	fboCamera2.setLook(glm::vec3(0.0f, 0.0f, 0.0f));
+	//fboCamera.Pitch(90.0f);
 	LayoutGrid();
 
 	initCameraData();
@@ -232,15 +233,8 @@ void MainGame::initSystems()
 
 	initSceneTarget();
 
-	//SET UNIFORMS THAT DONT NEED TO BE CONSTANTLY UPDATED
-	SetStaticUniforms(sun);
 	SetStaticUniforms(planet);
-	SetStaticUniforms(hugePlanet);
-	SetStaticUniforms(shootingStars);
-
 }
-
-
 
 void MainGame::initTextures() {
 
@@ -274,6 +268,9 @@ void MainGame::initTextures() {
 		"..\\res\\skybox\\front.jpg",
 		"..\\res\\skybox\\back.jpg"
 	};
+
+	fboSkybox.init(faces);
+
 	vector<std::string> spaceFace
 	{
 		"..\\res\\SkyboxSpace\\space_right.png",
@@ -382,10 +379,14 @@ void MainGame::initShaders() {
 
 void MainGame::initObjects() {
 
-	//monkey.mesh = new Mesh(); 
-	//monkey.mesh->loadModel("..\\res\\monkey3.obj");
-	//monkey.shader = lightShader;//overwritten later - fix
-	//monkey.diffuse = lavaTexture; //overwritten later - fix
+	eMapMonkey.mesh = new Mesh(); 
+	eMapMonkey.mesh->loadModel("..\\res\\monkey3.obj");
+	eMapMonkey.shader = eMapShader;
+
+	explodingMonkey.mesh = new Mesh();
+	explodingMonkey.mesh->loadModel("..\\res\\monkey3.obj");
+	explodingMonkey.shader = geoShader;
+	explodingMonkey.diffuse = lavaTexture; 
 
 	//Planet
 	planet.mesh = new Mesh();
@@ -398,7 +399,12 @@ void MainGame::initObjects() {
 	hugePlanet.mesh->loadModel("..\\res\\ball.obj");
 	hugePlanet.shader = &geoPassShader;
 	hugePlanet.diffuse = moonTexture;
-	
+
+	//other Planet
+	otherPlanet.mesh = new Mesh();
+	otherPlanet.mesh->loadModel("..\\res\\ball.obj");
+	otherPlanet.shader = &geoPassShader;
+	otherPlanet.diffuse = moonTexture;
 
 	//Sun
 
@@ -428,6 +434,38 @@ void MainGame::initObjects() {
 	InstancedObject.shader = instancedShader;
 
 	terrainMesh = new Mesh();
+}
+
+void MainGame::objTransform() {
+
+	//SET OBJECT TRANSFROMS
+
+	//   KEY: changing X value brings object Away(+)/towards(-) based on current camera position
+	//   KEY: changing Y value moves object up(+)/down(-)
+	//   KEY: changing Z value moves object left(+)/right(-)based on current camera position
+
+
+	eMapMonkey.transform.SetScale(glm::vec3(1.0));
+	eMapMonkey.transform.SetRot(glm::vec3(0.0, counter * 1, 0.0));
+
+	explodingMonkey.transform.SetScale(glm::vec3(1.0));
+	explodingMonkey.transform.SetRot(glm::vec3(0.0, counter * 1, 0.0));
+
+	planet.transform.SetPos(glm::vec3(cos(counter / 3) * 40.0f, 0, sin(counter / 3) * 40.0f));
+	planet.transform.SetScale(glm::vec3(10.0, 10.0, 10.0));
+	planet.transform.SetRot(glm::vec3(0.0, counter * 0.05, 0.0));
+
+	otherPlanet.transform.SetPos(glm::vec3(-cos(counter / 6) * 70.0f, 0, -sin(counter / 6) * 70.0f));
+	otherPlanet.transform.SetScale(glm::vec3(12.0, 12.0, 12.0));
+	otherPlanet.transform.SetRot(glm::vec3(0.0, counter * 0.05, 0.0));
+
+	hugePlanet.transform.SetPos(glm::vec3(-200.0, 130.0, 130.0));
+	hugePlanet.transform.SetRot(glm::vec3(0.0, counter * 0.05, 0.0));
+	hugePlanet.transform.SetScale(glm::vec3(175.0));
+
+	sun.transform.SetRot(glm::vec3(0.0, counter * 0.1, 0.0));
+	sun.transform.SetScale(glm::vec3(7.0, 7.0, 7.0));
+
 }
 
 void MainGame::initCameraData() {
@@ -597,13 +635,13 @@ void MainGame::LayoutGrid()
 		
 		float randomY = 100.0f + nextRandom01(randomState) * 150.0f; //random starting positions to make scene look more natural 
 		float randomZ = -250.0f + nextRandom01(randomState) * 200.0f;
-		float randomX = -200.0f + nextRandom01(randomState) * 300.0f;
+		float randomX = -100.0f + nextRandom01(randomState) * 100.0f;
 
 		glm::vec4 startingPos = glm::vec4(randomX + offset, randomY, randomZ - offset, 0.0f);
 
 		positions[i] = startingPos;//set starting positions for shooting stars (top left of screen)
 
-		velocities[i] = glm::vec4(00.0f,-100.0f, 100.0f,0.0f);
+		velocities[i] = glm::vec4(00.0f, -STAR_SPEED, STAR_SPEED,0.0f);
 
 		float vx = nextVelocityComponent(randomState);
 		float vy = nextVelocityComponent(randomState);
@@ -644,9 +682,12 @@ void MainGame::linkGeo(const GameObject& obj) {
 
 void MainGame::linkEMapping(const GameObject& obj) {
 
+	glActiveTexture(GL_TEXTURE0);
+	glBindTexture(GL_TEXTURE_CUBE_MAP,fboSkybox.GetTextureID());
+
 	glm::mat4 modelMatrix = obj.transform.GetModel();
 	obj.shader->setMat4("model", modelMatrix);
-	obj.shader->setVec3("camPos", fboCamera.getPos());
+	obj.shader->setVec3("camPos", fboCamera1.getPos());
 	obj.shader->setInt("skyBox", 0);
 	obj.shader->setInt("texture2DMap", 1);
 
@@ -734,7 +775,7 @@ void MainGame::setObjectParametersStatic(const GameObject& obj)
 	objectShader.GetShaderData(objectData);
 
 }
-void MainGame::setGeoParametersDynamic(const GameObject& obj)
+void MainGame::setGeoParametersDynamic(const GameObject& obj) //DEFERRED RENDER SCENE GEO UNIFROM LINKING
 {
 	lavaTexture->Bind(0);
 	noiseTexture->Bind(1);
@@ -817,9 +858,9 @@ void MainGame::setGeoParametersStatic()
 
 void MainGame::setDeferredLightParametersDynamic() //CURRENTLY NOT DOING ANYTHING - DELETE BEFORE SUBMITTING
 {
-	deferredLightPassData.lightCount = sunlightCount;
+	
 	deferredLightPassData.hugePlanetPos = *hugePlanet.transform.GetPos();
-
+	deferredLightPassData.atmosphereColor = atmosphereColors[colorCounter]; //choose the current vec3 
 	deferredLightPass.GetShaderData(deferredLightPassData);
 }
 
@@ -833,15 +874,15 @@ void MainGame::setDeferredLightParametersStatic()
 	deferredLightPass.setInt("gDepth", 4);
 
 	deferredLightPass.setInt("skyBox", 5);
-
+	sunlightCount = 1;
 	deferredLightPassData.lightCount = sunlightCount;
-	deferredLightPassData.starLightCount = objectCount;
+	deferredLightPassData.starLightCount = objectCount / 1.5; //dont need every light lighting
 	deferredLightPassData.ambient = 0.05f;
 	deferredLightPassData.shininess = 32.0f;
 	deferredLightPassData.specularStrength = 0.25f;
 	deferredLightPassData.rimLightIntensity = 8.4;
 	deferredLightPassData.rimThickness = 7.0;
-	deferredLightPassData.atmosphereColor = glm::vec3(0.8, 0.3, 0.4);
+
 	
 
 	deferredLightPass.GetShaderData(deferredLightPassData);
@@ -987,34 +1028,43 @@ void MainGame::drawGame()
 		sceneFBO.BindFBO();
 	}
 
-	
 
-	glViewport(0, _gameDisplay->getHeight() - 600, 200, 200); //FBO screen
-	monkey.shader = geoShader; //overwrites initGameObject
-
-	//FBO DRAWS GO HERE
-	//DrawObjects(monkey, fboCamera); //draw fbo monkey
-	//skybox.draw(&fboCamera); //draw fbo skybox
-	
 	if(terrainOn)	
 	DrawTerrain();
-	
-	glViewport(0, 0, _gameDisplay->getWidth(), _gameDisplay->getHeight()); //non FBO scene
 
-	monkey.shader = lightShader; //overwrites initGameObject
+
 
 	if (gBufferOn) {
+	
 		RenderDeferredScene();
 	}
 	else
 	{
+		glViewport(0, 0, _gameDisplay->getWidth(), _gameDisplay->getHeight()); //non FBO scene
 		skybox.draw(&myCamera); //draw skybox
-		//set shaders back to the forward rendered shader equivelants
-		planet.shader = &planetShader;
+		
+		if(planet.shader != &planetShader)
+		planet.shader = &planetShader; //set shaders back to the forward rendered shader equivelants
+
+		if (planet.shader != sunShader)
 		sun.shader = sunShader;
 	
 		DrawObjects(planet, myCamera);
 		DrawObjects(sun, myCamera);
+
+		glClear(GL_DEPTH_BUFFER_BIT); //clear so theres no interference
+		//FBO DRAWS GO HERE
+		glViewport(0, _gameDisplay->getHeight() - 800, 300, 250);//FBO screen
+
+		fboSkybox.draw(&fboCamera1); //draw fbo skybox
+		DrawObjects(eMapMonkey, fboCamera1); //draw fbo monkey
+
+		glViewport(0, _gameDisplay->getHeight() - 200, 300, 250);//FBO screen
+
+		fboSkybox.draw(&fboCamera2); //draw fbo skybox
+		DrawObjects(explodingMonkey, fboCamera2); //draw fbo monkey
+
+		glViewport(0, 0, _gameDisplay->getWidth(), _gameDisplay->getHeight()); //restore view port
 	}
 	
 
@@ -1102,26 +1152,26 @@ void MainGame::DeferredGeometryPass() //PASS THROUGH  SPECIFIC SHADER
 	GBuffer.BindGbuffer();
 	glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-	//lavaTexture->Bind(0); //bind textures
-	//noiseTexture->Bind(1);
-	//moonTexture->Bind(2);
-
 	//Render objects in scene to gBuffer 
 	DrawInstanced(shootingStars);
 
+	if(planet.shader != &planetGeoPass)
 	planet.shader = &planetGeoPass;
 	DrawDeferredObject(planet, planetGeoPass);
 
+	if (hugePlanet.shader != &geoPassShader)
 	hugePlanet.shader = &geoPassShader;
 	DrawDeferredObject(hugePlanet, geoPassShader);
 
+	if (sun.shader != &sunGeoPass)
 	sun.shader = &sunGeoPass;
 	DrawDeferredObject(sun, sunGeoPass);
 
-	
+	if (otherPlanet.shader != &geoPassShader)
+		otherPlanet.shader = &geoPassShader;
+	DrawDeferredObject(otherPlanet, geoPassShader);
 
 	GBuffer.UnbindGbuffer();
-
 }
 
 void MainGame::DrawDeferredObject(const GameObject& obj, Shader& shader)
@@ -1255,78 +1305,6 @@ void MainGame::DrawInstanced(const GameObject& obj)
 	obj.mesh->drawInstanced(objectCount);
 
 }
-void MainGame::UploadTransforms() {
-	glNamedBufferSubData(modelSSBO, 0, objectCount * sizeof(glm::mat4), transforms.data());
-}
-
-void MainGame::recordFrameTime()
-{
-	Uint64 now = SDL_GetPerformanceCounter();
-	if (frameStart != 0)
-	{
-		double frameMs = (now - frameStart) * 1000.0 / SDL_GetPerformanceFrequency();
-		deltaSeconds = (float)(frameMs / 1000.0);   // dt for move.comp next frame
-		counter += deltaSeconds;
-		frameMsTotal += frameMs;
-	}
-	frameStart = now;
-	framesTimed++;
-	if (framesTimed == 60)
-	{
-		//static const char* names[] = { "", "cpu update", "compute move" };
-		//std::cout << names[(int)mode] << "  " << objectCount << " objects"
-		//	<< "  update " << updateMsTotal / framesTimed << " ms"
-		//	<< "  submit " << submitMsTotal / framesTimed << " ms"
-		//	<< "  compute " << computeMsTotal / framesTimed << " ms"
-		//	<< "  draw " << drawMsTotal / framesTimed << " ms"
-		//	<< "  frame " << frameMsTotal / framesTimed << " ms" << std::endl;
-		//updateMsTotal = submitMsTotal = computeMsTotal = drawMsTotal = frameMsTotal = 0.0;
-		//framesTimed = 0;
-	}
-}
-
-
-
-bool MainGame::sunMoonCheck() {
-
-	glm::vec3 sunPos = *sun.transform.GetPos();
-	glm::vec3 moonPos = *moon.transform.GetPos();
-	float acceptedDist = 20.0f;
-
-	float distance = glm::length(sunPos - moonPos);
-
-	if (distance < acceptedDist) return true;
-
-	return false;
-}
-void MainGame::objTransform() {
-
-	//   KEY: changing X value brings object Away(+)/towards(-) based on current camera position
-	//   KEY: changing Y value moves object up(+)/down(-)
-	//   KEY: changing Z value moves object left(+)/right(-)based on current camera position
-
-
-	
-	planet.transform.SetPos(glm::vec3(-50.0, 10.0, -10.0));
-	planet.transform.SetPos(glm::vec3(cos(counter / 3) * 40.0f, 0 ,sin(counter / 3) * 40.0f));//planet.transform.SetRot(glm::vec3(0.0, counter * 0.1, 0.0));
-	planet.transform.SetScale(glm::vec3(10.0, 10.0, 10.0));
-
-	hugePlanet.transform.SetPos(glm::vec3(-200.0, 130.0, 130.0));
-	hugePlanet.transform.SetRot(glm::vec3(0.0, counter * 0.05, 0.0));
-	hugePlanet.transform.SetScale(glm::vec3(175.0));
-
-	sun.transform.SetRot(glm::vec3(0.0, counter * 0.1, 0.0));
-	sun.transform.SetScale(glm::vec3(7.0, 7.0, 7.0));
-	
-
-	const glm::vec3 up(0.0f, 1.0f, 0.0f);
-	const glm::vec3 scale(0.6f);
-
-	//CPU update of transforms for instanced rendering
-	for (int i = 0; i < objectCount; i++)
-		transforms[i] = glm::translate(glm::vec3(positions[i])) * glm::rotate(counter + i * 0.01f, up) * glm::scale(scale);
-
-}
 
 void MainGame::DispatchStars()
 {
@@ -1392,7 +1370,7 @@ void MainGame::DispatchBloom()//GPU compute shader to move objects
 
 }
 
-void MainGame::DispatchTerrain() 
+void MainGame::DispatchTerrain()
 {
 	glBindImageTexture(HEIGHT_IMAGE_UNIT, heightTexture, 0, GL_FALSE, 0, GL_WRITE_ONLY, GL_R32F);
 
@@ -1405,52 +1383,7 @@ void MainGame::DispatchTerrain()
 	glMemoryBarrier(GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT);
 }
 
-
-
-//void MainGame::RenderBloom() {
-//
-//	glDisable(GL_DEPTH_TEST);
-//	glClearColor(1.0f, 1.0f, 1.0f, 1.0f); //quad white
-//	glClear(GL_COLOR_BUFFER_BIT);
-//
-//	
-//	glBindVertexArray(fbo.quadVAO);
-//
-//	glActiveTexture(GL_TEXTURE0);
-//	glBindTexture(GL_TEXTURE_2D, fbo.colourTexture); //bind scene
-//
-//
-//
-//	std::cout
-//		<< bloomShader->GetUniformLocation("screenTexture")
-//		<< std::endl;
-//
-//	std::cout
-//		<< bloomShader->GetUniformLocation("bloomTexture")
-//		<< std::endl;
-//
-//	glDrawArrays(GL_TRIANGLES, 0, 6);
-//}
-
-void MainGame::ChangeFBOShader() {
-
-	FBOshaderCounter++; //when tab is pressed, add to the counter - switch 
-	if (FBOshaderCounter >= FBOShaders.size()) {
-		
-		FBOshaderCounter = 0; //go back to start of list
-	}
-}
-
-void MainGame::ChangeRenderShader() {
-	renderCounter++;
-
-	if (renderCounter >= RenderShaders.size()) {
-		renderCounter = 0;
-	}
-}
-
 void MainGame::GetCameraData() {
-
 	CameraData camData;
 
 	camData.view = myCamera.getView();
@@ -1458,14 +1391,10 @@ void MainGame::GetCameraData() {
 	camData.pos = myCamera.getPos();
 
 	glNamedBufferSubData(cameraUBO, 0, sizeof(camData), &camData);
-
 }
 
-void MainGame::GetLightData() {
-
-	sunlightCount = 1;
-
-	shootingStarCount = objectCount;
+void MainGame::GetLightData() 
+{
 
 	for (int i = 0; i < sunlightCount; i++) //The shooting star lights are done through the positionSSBO on the GPU
 	{
@@ -1478,22 +1407,8 @@ void MainGame::GetLightData() {
 		lights[i].radius = radius;
 		lights[i].color = sunLightColor;                              
 		lights[i].intensity = 3.0f / sunlightCount;
-		
-
 	}
-
 	glNamedBufferSubData(lightSSBO, 0, sunlightCount * sizeof(Light), lights.data());
-}
-
-void MainGame::UpdateCounter() {
-
-	Uint64 now = SDL_GetPerformanceCounter();
-	double frameMs = (now - frameStart) * 1000.0 / SDL_GetPerformanceFrequency();
-	frameStart = now;
-
-	counter += (float)(frameMs / 1000.0); //60fps
-
-	
 }
 
 void MainGame::KeyInput() {
@@ -1518,10 +1433,33 @@ void MainGame::KeyInput() {
 
 }
 
+void MainGame::ChangeAtmosphereColor() //Changes colour of rim lighting 
+{
+	colorCounter++;
+	if (colorCounter >= atmosphereColors.size()) {
+		colorCounter = 0;
+	}
+}
+void MainGame::ChangeFBOShader() { //Change FBO
+
+	FBOshaderCounter++; 
+	if (FBOshaderCounter >= FBOShaders.size()) {
+
+		FBOshaderCounter = 0; 
+	}
+}
+
+void MainGame::ChangeRenderShader() { //Currently only '1 RenderShader' but here if in the future there are
+	renderCounter++;
+
+	if (renderCounter >= RenderShaders.size()) {
+		renderCounter = 0;
+	}
+}
+
 void MainGame::FineTuneVariables() {
 
 	const Uint8* state = SDL_GetKeyboardState(NULL);
-
 
 	if (state[SDL_SCANCODE_W]) sunPos -= sunPosXchanger; //forward
 
@@ -1535,7 +1473,6 @@ void MainGame::FineTuneVariables() {
 
 	if (state[SDL_SCANCODE_A])  sunPos += sunPosZchanger; //left
 
-	
 	//if (state[SDL_SCANCODE_UP]) deferredLightPassData.rimLightIntensity += 0.05f;
 
 	//if (state[SDL_SCANCODE_DOWN]) deferredLightPassData.rimLightIntensity -= 0.05f;
@@ -1547,7 +1484,52 @@ void MainGame::FineTuneVariables() {
 	planetData.rimLightIntensity = glm::clamp(planetData.rimLightIntensity, 0.0f, 50.0f);
 	planetData.rimThickness = glm::clamp(planetData.rimThickness, 0.0f, 50.0f);
 
-
-	
 	sun.transform.SetPos(sunPos);
+
+}
+
+
+//--------------------------------------------------------UNUSED LAB CODE ---------------------------------------------------------------------------------------- Kept in for proof of work
+
+
+
+void MainGame::UploadTransforms() {
+	glNamedBufferSubData(modelSSBO, 0, objectCount * sizeof(glm::mat4), transforms.data());
+}
+
+void MainGame::recordFrameTime()
+{
+	Uint64 now = SDL_GetPerformanceCounter();
+	if (frameStart != 0)
+	{
+		double frameMs = (now - frameStart) * 1000.0 / SDL_GetPerformanceFrequency();
+		deltaSeconds = (float)(frameMs / 1000.0);   // dt for move.comp next frame
+		counter += deltaSeconds;
+		frameMsTotal += frameMs;
+	}
+	frameStart = now;
+	framesTimed++;
+	if (framesTimed == 60)
+	{
+		//static const char* names[] = { "", "cpu update", "compute move" };
+		//std::cout << names[(int)mode] << "  " << objectCount << " objects"
+		//	<< "  update " << updateMsTotal / framesTimed << " ms"
+		//	<< "  submit " << submitMsTotal / framesTimed << " ms"
+		//	<< "  compute " << computeMsTotal / framesTimed << " ms"
+		//	<< "  draw " << drawMsTotal / framesTimed << " ms"
+		//	<< "  frame " << frameMsTotal / framesTimed << " ms" << std::endl;
+		//updateMsTotal = submitMsTotal = computeMsTotal = drawMsTotal = frameMsTotal = 0.0;
+		//framesTimed = 0;
+	}
+}
+
+void MainGame::UpdateCounter() {
+
+	Uint64 now = SDL_GetPerformanceCounter();
+	double frameMs = (now - frameStart) * 1000.0 / SDL_GetPerformanceFrequency();
+	frameStart = now;
+
+	counter += (float)(frameMs / 1000.0); //60fps
+
+
 }

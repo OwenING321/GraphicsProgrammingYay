@@ -22,7 +22,5 @@ void main() {
 
   gAlbedo = vec4(tex, 1.0);
 
-  vec3 glow = tex * glowIntensity;
-
-  gEmission = vec4(glow, 1.0);
+  gEmission = vec4(0.2, 0.5, 0.9, 1.0); // same colour as the light it produces
 }
